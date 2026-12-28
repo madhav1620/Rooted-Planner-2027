@@ -1,0 +1,32 @@
+{
+  "name": "rooted",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "svelte-check --threshold error && vite build",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/canvas-confetti": "^1.9.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/wix-madefor-display": "^6.0.0",
+    "@fontsource-variable/wix-madefor-text": "^6.0.0",
+    "@lucide/svelte": "^1.96.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-barcode-scanner": "^2.5.3",
+    "@tauri-apps/plugin-notification": "^2.8.1",
+    "canvas-confetti": "^1.9.4",
+    "qrcode-generator": "^2.0.4"
+  }
+}

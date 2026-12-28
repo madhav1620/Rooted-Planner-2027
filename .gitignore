@@ -1,0 +1,8 @@
+node_modules
+dist
+target
+release
+# signing key for the APK: back this up, never publish it
+signing
+src-tauri/gen/schemas
+src-tauri/gen/android/keystore.properties
