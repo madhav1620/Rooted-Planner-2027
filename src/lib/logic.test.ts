@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { extra, gains, ideas } from './extras';
 import * as L from './logic';
 
-const empty = (): L.Data => ({ task: [], habit: [], check: [], food: [], water: [], workout: [], body: [], vital: [], journal: [], goal: [], focus: [], claim: [], profile: [] });
+const empty = (): L.Data => ({ task: [], habit: [], check: [], food: [], water: [], workout: [], body: [], vital: [], journal: [], goal: [], focus: [], claim: [], treat: [], profile: [] });
 let n = 0;
 const row = <T,>(x: T) => ({ ...x, id: `r${n++}` });
 const workouts = (...dates: string[]) => dates.map((date) => row({ type: 'Gym', minutes: 40, date }));
@@ -85,6 +86,53 @@ describe('rewards', () => {
     expect(cheat(d, '2027-01-08')).toMatchObject({ ready: 0, have: 1 });
     d.workout = workouts('2027-01-01', '2027-01-02', '2027-01-03');
     expect(cheat(d, '2027-02-01')).toMatchObject({ ready: 1, have: 0 });
+  });
+});
+
+describe('powers and treats', () => {
+  it('lets a streak saver cover one missed day, and offers it only when it joins two runs', () => {
+    const d = empty();
+    d.workout = workouts('2027-01-01', '2027-01-02', '2027-01-04', '2027-01-05');
+    expect(L.streaks(d, '2027-01-05')).toEqual({ now: 2, missed: '2027-01-03', saved: 5 });
+    expect(L.streaks(d, '2027-01-07')).toEqual({ now: 0, missed: '2027-01-06', saved: 3 }); // yesterday was missed, today is not over
+    expect(L.streaks(d, '2027-01-08').missed).toBe(null); // two days in a row are gone
+    d.claim = [row({ reward: 'saver', date: '2027-01-03' })];
+    expect(L.streaks(d, '2027-01-05')).toEqual({ now: 5, missed: null, saved: 5 });
+    expect(L.powers(d, 9)[0]).toMatchObject({ got: 2, ready: 1, have: 1 });
+    expect(L.xp(d)).toBe(80); // a covered day earns nothing
+  });
+  it('counts a double day twice, and no other day', () => {
+    const d = empty();
+    d.workout = workouts('2027-01-01', '2027-01-02');
+    d.task = Array.from({ length: 30 }, () => row({ title: 'x', date: '2027-01-02', time: null, done: true, doneOn: '2027-01-02' }));
+    d.focus = [row({ date: '2027-01-02', minutes: 25, label: '' })];
+    d.goal = [row({ title: 'g', target: 1, unit: 'x', due: '2027-02-01', progress: 1, created: '2027-01-01', doneOn: '2027-01-02' }), row({ title: 'h', target: 1, unit: 'x', due: '2027-02-01', progress: 0, created: '2027-01-01', doneOn: null })];
+    expect(L.xp(d)).toBe(20 + 20 + 100 + 5 + 150);
+    d.claim = [row({ reward: 'double', date: '2027-01-02' })];
+    expect(L.xp(d)).toBe(20 + 2 * (20 + 100 + 5 + 150));
+  });
+  it('swaps one earned reward for another', () => {
+    const d = empty(), ready = () => Object.fromEntries(L.rewards(d, '2027-01-03').map((r) => [r.id, r.ready]));
+    d.workout = workouts('2027-01-01', '2027-01-02', '2027-01-03');
+    expect(ready()).toEqual({ cheat: 1, lazy: 0, movie: 0, play: 0 });
+    d.claim = [row({ reward: 'swap', date: '2027-01-03', from: 'cheat', to: 'play' })];
+    expect(ready()).toEqual({ cheat: 0, lazy: 0, movie: 0, play: 1 });
+    d.claim.push(row({ reward: 'play', date: '2027-01-03' }));
+    expect(ready()).toEqual({ cheat: 0, lazy: 0, movie: 0, play: 0 });
+    expect(L.powers(d, 6)[2].ready).toBe(0);
+  });
+  it('lists all that new levels bring, also when two come at once', () => {
+    const d = empty();
+    d.treat = [row({ level: 4, title: 'New shoes' }), row({ level: 6, title: 'Later' }), row({ level: 5, title: 'Had it', usedOn: '2027-01-01' })];
+    expect(gains(d, 3, 5)).toEqual({ treats: ['New shoes'], more: ['A bench under the tree', 'A pond', 'A streak saver', 'A double XP day', 'Sea and lake photos', 'Water drop sounds'] });
+    expect(gains(d, 5, 5)).toEqual({ treats: [], more: [] });
+    for (let l = 1; l < 30; l++) expect(gains(empty(), l, l + 1).more.length, `level ${l + 1}`).toBeGreaterThan(0);
+  });
+  it('has treat ideas for any level someone types', () => {
+    for (const l of [-5, 0, 1, 10, 34, 1000]) expect(ideas(l).length).toBeGreaterThan(0);
+  });
+  it('gives back the usual look when an extra is not earned or unknown', () => {
+    expect([extra('tree', 'cherry', 6), extra('tree', 'cherry', 5), extra('tree', 'sunset', 30), extra('ticks', '', 30)]).toEqual(['cherry', '', '', '']);
   });
 });
 

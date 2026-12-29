@@ -1,21 +1,24 @@
 <script lang="ts">
   import { db } from './db.svelte';
+  import { TREES } from './extras';
   import { LAND, grow, mix, sky } from './sky';
   import Weather from './Weather.svelte';
 
   let { level = db.level.n, still = false }: { level?: number; still?: boolean } = $props();
   const ground = 'var(--pop)';
 
-  const s = $derived(sky(db.minute, db.sun.rise, db.sun.set, db.season));
+  const snowy = $derived(level >= 30 && db.now.getDay() === 0);
+  const season = $derived(snowy ? 'winter' : db.season);
+  const s = $derived(sky(db.minute, db.sun.rise, db.sun.set, season));
   const night = $derived(s.dark > 0.45);
   const land = $derived.by(() => {
-    const c = LAND[db.season];
+    const c = LAND[season], leaves = TREES[db.tree] ?? c.leaves;
     const dim = (x: string) => mix(x, '#101d30', s.dark);
-    return { far: mix(dim(c.far), s.low, 0.35), mid: dim(c.mid), near: dim(c.near), leaves: c.leaves.map((x) => mix(x, '#101d30', s.dark * 0.8)), wood: mix('#6b4f3d', '#101a28', s.dark * 0.7), snow: dim('#f4f8fb') };
+    return { far: mix(dim(c.far), s.low, 0.35), mid: dim(c.mid), near: dim(c.near), leaves: leaves.map((x) => mix(x, '#101d30', s.dark * 0.8)), wood: mix('#6b4f3d', '#101a28', s.dark * 0.7), snow: dim('#f4f8fb') };
   });
   // A badge is 40 pixels wide. A few big leaves look the same there as four hundred small ones, and the page opens much sooner.
   const tree = $derived.by(() => {
-    const t = grow(level, db.season === 'winter');
+    const t = grow(level, season === 'winter' && !db.tree);
     return still ? { ...t, branches: t.branches.filter((b) => b.w > 3), leaves: t.leaves.filter((_, i) => i % 6 === 0).map((f) => ({ ...f, r: f.r * 2 })) } : t;
   });
   const has = (l: number) => level >= l;
@@ -39,15 +42,22 @@
     {#if has(15)}<b class="shooting"></b>{/if}
   </div>
   <div class="orb" class:moon={!orb.day} style:left="{orb.x}%" style:top="{orb.y}%"></div>
-  <div class="clouds" class:heavy={db.season === 'monsoon'} style:opacity={(db.season === 'monsoon' ? 0.85 : 0.6) * (1 - s.dark * 0.85)}>
+  <div class="clouds" class:heavy={season === 'monsoon'} style:opacity={(season === 'monsoon' ? 0.85 : 0.6) * (1 - s.dark * 0.85)}>
     {#each [0, 1, 2] as i}
       <svg viewBox="0 0 200 70" style:--i={i}><path d="M28 62a24 24 0 0 1 2-47 34 34 0 0 1 62-6 27 27 0 0 1 44 14 20 20 0 0 1 32 16 12 12 0 0 1-2 23Z" fill="#fff" /></svg>
     {/each}
   </div>
 
   <svg class="land" viewBox="420 -60 480 480">
+    {#if has(26) && night}
+      <defs><linearGradient id="aurora" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6bff" stop-opacity="0" /><stop offset=".45" stop-color="#7f8bff" stop-opacity=".45" /><stop offset=".85" stop-color="#4df0b0" stop-opacity=".75" /><stop offset="1" stop-color="#4df0b0" stop-opacity="0" /></linearGradient></defs>
+      <g fill="url(#aurora)"><path d="M400 70C490 10 560 90 640 40S790 0 920 55V155C800 90 740 150 650 130S500 120 400 175Z" opacity=".8" /><path d="M400 10C540-45 640 30 720-10S850-50 920-20V60C830 30 780 80 700 66S560 40 400 100Z" opacity=".55" /></g>
+    {/if}
     <path d="M0 290 130 205 235 262 372 150 500 252 610 190 742 268 880 168 1010 246 1105 200 1200 252V420H0Z" fill={land.far} />
-    {#if db.season === 'winter'}<path d="M372 150 418 187 396 196 374 184 350 198 334 181ZM880 168 922 193 900 203 880 192 858 206 842 193Z" fill={land.snow} />{/if}
+    {#if season === 'winter'}<path d="M372 150 418 187 396 196 374 184 350 198 334 181ZM880 168 922 193 900 203 880 192 858 206 842 193Z" fill={land.snow} />{/if}
+    {#if has(21)}
+      <path d="M556 220C551 246 560 262 551 286S552 312 547 330L577 330C573 312 580 288 572 264S570 236 566 215Z" fill={mix('#eef8fd', '#6f8fb0', s.dark * 0.7)} /><path d="M561 230C558 252 567 268 561 318" stroke={mix('#a9d3e6', '#4a6a8c', s.dark * 0.7)} stroke-width="2.5" fill="none" stroke-linecap="round" />
+    {/if}
     <path d="M0 318Q170 236 372 296T742 284 1200 268V420H0Z" fill={land.mid} />
 
     {#if has(7)}
@@ -60,6 +70,9 @@
 
     {#if has(5)}
       <ellipse cx="540" cy="374" rx="74" ry="12" fill={mix(s.mid, '#3f7fa5', 0.45)} /><path d="M498 372h34M546 377h40" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".5" />
+    {/if}
+    {#if has(17)}
+      <g transform="translate(572 371)"><path d="M1-4V-44L25-12Z" fill={mix('#fff7e6', '#101a28', s.dark * 0.5)} /><path d="M-3-6V-36L-19-12Z" fill={mix('#e8745a', '#101a28', s.dark * 0.5)} /><path d="M-1-3V-46" stroke={land.wood} stroke-width="2.4" stroke-linecap="round" /><path d="M-24-6H26Q20 7 10 7H-10Q-20 7-24-6Z" fill={mix('#8a4f36', '#101a28', s.dark * 0.6)} /></g>
     {/if}
 
     <g transform="translate(748 352)">
@@ -76,6 +89,11 @@
           {#if has(10)}
             {#each [-46, -24, 0, 24, 46] as x, i}<circle cx={x} cy={-74 + Math.abs(x) * 0.35 + (i % 2) * 6} r="3.2" fill={night ? '#ffdf8e' : '#f6c453'} />{/each}
           {/if}
+          {#if has(23)}
+            <path d="M-7 0V-44M7 0V-44M-7-8H7M-7-18H7M-7-28H7M-7-38H7" stroke={mix('#c89a6a', '#101a28', s.dark * 0.6)} stroke-width="2.6" stroke-linecap="round" />
+            <path d="M-27-44H27V-49H-27Z" fill={mix('#6b4634', '#101a28', s.dark * 0.6)} /><path d="M-20-49V-74H20V-49Z" fill={mix('#c08a5a', '#101a28', s.dark * 0.6)} /><path d="M-27-72 0-94 27-72Z" fill={mix('#a8483a', '#101a28', s.dark * 0.6)} />
+            <rect x="-13" y="-68" width="10" height="10" rx="1.5" fill={night ? '#ffd27a' : '#d6eaf1'} /><path d="M3-49V-63a5 5 0 0 1 10 0V-49Z" fill={mix('#5b3a2a', '#101a28', s.dark * 0.6)} />
+          {/if}
         </g>
       {/if}
       {#if has(4)}
@@ -91,9 +109,17 @@
           <path d="M-3.6-19q1.2 1.4 2.4 0M1.2-19q1.2 1.4 2.4 0" stroke="#4b2f1c" stroke-width="1" fill="none" stroke-linecap="round" />
         </g>
       {/if}
+      {#if has(19)}
+        {@const coat = mix('#c98d4e', '#101a28', s.dark * 0.45)}{@const ear = mix('#7d4f2a', '#101a28', s.dark * 0.45)}
+        <g transform="translate(36 -2)" fill={coat}>
+          <path class="tail" d="M9-4Q20-8 19-19" stroke={coat} stroke-width="4.4" stroke-linecap="round" fill="none" /><path d="M-11 0Q-13-20 1-20T12 0Z" /><path d="M-7 0Q-8-11-2-14 4-11 3 0Z" fill={mix('#fbf0df', '#101a28', s.dark * 0.45)} />
+          <circle cx="-2" cy="-26" r="9.5" /><ellipse cx="-6" cy="-22.5" rx="5.6" ry="4.2" fill={mix('#fbf0df', '#101a28', s.dark * 0.45)} /><path d="M-9-34Q-17-31-14-20-9-22-7-30ZM5-34Q13-31 10-20 5-22 3-30Z" fill={ear} />
+          <circle cx="-9" cy="-24" r="1.9" fill="#2b1b12" /><circle cx="-5.5" cy="-29" r="1.3" fill="#2b1b12" /><circle cx="1.5" cy="-29" r="1.3" fill="#2b1b12" />
+        </g>
+      {/if}
     </g>
 
-    {#if has(2) && db.season !== 'winter' && !still}
+    {#if has(2) && season !== 'winter' && !still}
       {#each flowers as f}<circle cx={f.x} cy={f.y} r="3" fill={mix(['#ffffff', '#f7c6d4', '#f9dd7c'][f.c], '#101d30', s.dark * 0.7)} />{/each}
     {/if}
     {#if has(3) && !night}
@@ -107,7 +133,7 @@
     {/if}
     <path d="M0 402Q300 372 640 396T1200 384V421H0Z" style:fill={ground} />
   </svg>
-  {#if !still}<Weather amount={0.5} />{/if}
+  {#if !still}<Weather amount={0.5} {season} />{/if}
 </div>
 
 <style>

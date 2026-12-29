@@ -18,6 +18,7 @@ if (!q.has('empty')) {
   const all = [0, 1, 2, 3, 4, 5, 6];
   add('profile', { ...L.newProfile, name: 'Sam', height: 175, birthYear: 2003, sex: 'm', waterGoal: 2500, kcalGoal: 2300, toured: true }, 'profile');
   ([['Work out', 'workout', '18:00'], ['Eat a proper meal', 'food', '13:00'], ['Talk to someone', 'social', '19:30']] as const).forEach(([title, kind, time], i) => add('habit', { title, kind, days: all, time }, `habit:${i}`));
+  for (const [level, title] of [[5, 'Dinner out'], [7, 'A new book'], [12, 'New shoes']] as const) add('treat', { level, title, usedOn: level === 5 ? today : null });
   add('goal', { title: 'Read 24 books', target: 24, unit: 'books', due: '2027-12-31', progress: 7, created: '2027-01-01' });
   for (let i = +(q.get('days') ?? 40); i >= 0; i--) {
     const date = L.addDays(today, -i), r = (n: number) => ((i * 7919 + n * 104729) % 100) / 100;

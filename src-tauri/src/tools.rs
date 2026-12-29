@@ -30,10 +30,12 @@ pub fn list() -> Value {
         tool("log_weight", "Log body weight.", json!({"kg": num("Kilograms"), "date": date}), json!(["kg"])),
         tool("add_goal", "Add a long-term goal.", json!({"title": text("The goal"), "target": num("Number to reach"), "unit": text("For example books, kg, hours"), "due": date}), json!(["title", "target", "unit", "due"])),
         tool("update_goal", "Set how far a goal has come. Get its id from get_goals.", json!({"id": text("Goal id"), "progress": num("New total, not the increase")}), json!(["id", "progress"])),
+        tool("get_treats", "Treats the person promised themselves for reaching a level, with ids. usedOn is set once enjoyed.", json!({}), json!([])),
+        tool("add_treat", "Add a treat the person gets when they reach a level. The Progress page shows their level.", json!({"title": text("The treat, for example New shoes"), "level": num("Level from 2 to 100, above the one they are on")}), json!(["title", "level"])),
         tool("add_habit", "Add a daily habit.", json!({"title": text("Short, starts with a verb"), "kind": one_of("What it is about", &HABITS), "days": week, "time": clock("Reminder")}), json!(["title", "kind"])),
         tool("update_habit", "Rename or reschedule a habit. Get its id from get_day.", json!({"id": text("Habit id"), "title": text("New title"), "kind": one_of("What it is about", &HABITS), "days": week, "time": clock("Reminder, or empty for none")}), json!(["id"])),
         tool("write_journal", "Save a journal entry. Use the person's own words and add nothing they did not say.", json!({"text": text("The entry"), "mood": num("1 stormy, 2 low, 3 okay, 4 good, 5 bright. Only if they said how they feel."), "date": date}), json!(["text"])),
-        tool("delete_item", "Ask the person to delete something. Nothing is deleted until they press Delete in Rooted. Get the id from get_day, get_goals or read_journal, and call this once for each item.", json!({"id": text("Id of a to-do, habit, food, water, workout, weight, focus session, goal or journal entry")}), json!(["id"])),
+        tool("delete_item", "Ask the person to delete something. Nothing is deleted until they press Delete in Rooted. Get the id from get_day, get_goals, get_treats or read_journal, and call this once for each item.", json!({"id": text("Id of a to-do, habit, food, water, workout, weight, focus session, goal, treat or journal entry")}), json!(["id"])),
         tool("get_settings", "The person's settings and body details.", json!({}), json!([])),
         tool("change_settings", "Change settings. Send only the ones to change.", json!({
             "theme": one_of("auto follows the sun", &["auto", "light", "dark"]),
@@ -57,7 +59,7 @@ const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const HABITS: [&str; 5] = ["workout", "food", "social", "study", "other"];
 const PAGES: [&str; 7] = ["today", "plan", "food", "journal", "body", "progress", "settings"];
 const ACTIVITY: [(&str, f64); 4] = [("sitting", 1.2), ("light", 1.375), ("active", 1.55), ("very_active", 1.725)];
-const DELETABLE: [&str; 9] = ["task", "habit", "food", "water", "workout", "body", "focus", "goal", "journal"];
+const DELETABLE: [&str; 10] = ["treat", "task", "habit", "food", "water", "workout", "body", "focus", "goal", "journal"];
 
 struct Args<'a>(&'a Value);
 
@@ -165,6 +167,8 @@ pub fn run(app: &App, name: &str, args: &Value) -> Out {
                 Ok(())
             })
         }
+        "get_treats" => Ok(rows(app, "treat", |_| true)),
+        "add_treat" => add(app, "treat", json!({"title": a.text("title")?, "level": a.between("level", 2.0, 100.0)?.as_f64().unwrap().round() as u8})),
         "add_habit" => {
             let days = if args["days"].is_null() { json!([0, 1, 2, 3, 4, 5, 6]) } else { a.days()? };
             add(app, "habit", json!({"title": a.text("title")?, "kind": a.one_of("kind", &HABITS)?, "days": days, "time": a.time()?}))
@@ -375,6 +379,9 @@ mod tests {
         assert_eq!((&habit["title"], &habit["days"], &habit["time"]), (&json!("Stretch"), &json!([6]), &Value::Null));
         let long = "word ".repeat(100);
         assert_eq!(go("write_journal", json!({"text": long, "mood": 4})).unwrap()["saved"]["text"], long.trim());
+
+        go("add_treat", json!({"title": "New shoes", "level": 10})).unwrap();
+        assert_eq!((&go("get_treats", json!({})).unwrap()[0]["level"], go("add_treat", json!({"title": "x", "level": 1})).is_err()), (&json!(10), true));
 
         // Asking is all an assistant can do: the habit is still there.
         let asked = go("delete_item", json!({"id": habit["id"]})).unwrap();

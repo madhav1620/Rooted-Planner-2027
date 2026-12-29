@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onBackButtonPress } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
   import { flushSync, untrack } from 'svelte';
   import Bubble from './lib/Bubble.svelte';
@@ -62,6 +63,13 @@
     if (localStorage.getItem('focus')) nav.focus = true;
   }, (e) => (broken = String(e)));
 
+  // Only while something is open. The rest of the time Android goes back a page or leaves the app by itself.
+  $effect(() => {
+    if (!nav.covered || !db.status.mobile) return; // in this order, as the status is not there at first
+    const on = onBackButtonPress(() => nav.back());
+    return () => { on.then((l) => l.unregister()); };
+  });
+
   // Before the page is built, or the browser works out every style twice.
   $effect.pre(() => {
     const d = document.documentElement.dataset;
@@ -69,6 +77,7 @@
     d.backdrop = db.scenic ? db.profile.backdrop : 'colour';
     if (db.profile.tint !== 'photo') d.tinted = ''; else delete d.tinted;
     if (db.profile.backdrop === 'plain') d.plain = ''; else delete d.plain;
+    if (db.ticks) d.ticks = db.ticks; else delete d.ticks;
     if (tune) d.player = ''; else delete d.player;
     document.documentElement.style.setProperty('--tint', db.tint);
   });

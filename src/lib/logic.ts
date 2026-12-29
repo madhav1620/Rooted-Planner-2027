@@ -17,7 +17,10 @@ export type Vital = {
 export type Journal = { date: string; time: string; text: string; mood: number; prompt: string; audio?: string; seconds?: number; video?: boolean };
 export type Goal = { title: string; target: number; unit: string; due: string; progress: number; created: string; doneOn?: string | null };
 export type Focus = { date: string; minutes: number; label: string };
-export type Claim = { reward: string; date: string };
+/** `from` and `to` are the two rewards of a swap. A streak saver's date is the day it covers. */
+export type Claim = { reward: string; date: string; from?: string; to?: string };
+/** Something the person promised themselves for reaching a level. */
+export type Treat = { level: number; title: string; usedOn?: string | null };
 export type Region = 'auto' | 'india' | 'north' | 'south';
 export type Season = 'winter' | 'spring' | 'summer' | 'monsoon' | 'autumn';
 export type Profile = {
@@ -25,10 +28,11 @@ export type Profile = {
   aim: 'lose' | 'keep' | 'gain'; diet: 'veg' | 'egg' | 'any'; wake: string; sleepHours: number;
   region: Region; theme: 'auto' | 'light' | 'dark'; tint: string; backdrop: 'photo' | 'blend' | 'glass' | 'colour' | 'plain'; /** The person's own daily target in ml, or 0 to work it out. */ waterOwn: number; waterGoal: number; kcalGoal: number;
   remind: { habits: boolean; water: boolean; sleep: boolean }; toured: boolean;
+  /** Extras earned with levels (extras.ts), or empty for the usual ones. */ ticks: string; photos: string; tree: string;
 };
 export type Kinds = {
   task: Task; habit: Habit; check: Check; food: Food; water: Water; workout: Workout; body: Body;
-  vital: Vital; journal: Journal; goal: Goal; focus: Focus; claim: Claim; profile: Profile;
+  vital: Vital; journal: Journal; goal: Goal; focus: Focus; claim: Claim; treat: Treat; profile: Profile;
 };
 export type Row<T> = T & { id: string };
 export type Data = { [K in keyof Kinds]: Row<Kinds[K]>[] };
@@ -36,7 +40,7 @@ export type Data = { [K in keyof Kinds]: Row<Kinds[K]>[] };
 export const newProfile: Profile = {
   name: '', height: 0, birthYear: 0, sex: '', activity: 1.375, aim: 'keep', diet: 'any', wake: '06:30', sleepHours: 8,
   region: 'auto', theme: 'auto', tint: 'photo', backdrop: 'photo', waterOwn: 0, waterGoal: 2000, kcalGoal: 0,
-  remind: { habits: true, water: true, sleep: true }, toured: false,
+  remind: { habits: true, water: true, sleep: true }, toured: false, ticks: '', photos: '', tree: '',
 };
 
 // ---------- dates ----------
@@ -155,25 +159,30 @@ const DAILY_TASK_XP = 100;
 
 const count = (dates: string[]) => dates.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 
-/** Points from each part of the planner. */
+export const claimed = (d: Data, reward: string, date: string) => d.claim.some((c) => c.reward === reward && c.date === date);
+
+/** Points from each part of the planner. Everything on a double XP day counts twice. */
 export function xpBySource(d: Data) {
-  const tasks = [...count(d.task.filter((t) => t.done).map((t) => t.doneOn ?? t.date)).values()];
-  const meals = [...count(d.food.map((f) => f.date)).values()].filter((n) => n >= 2).length;
-  const focus = [...d.focus.reduce((m, f) => m.set(f.date, (m.get(f.date) ?? 0) + f.minutes), new Map<string, number>()).values()];
+  const twice = new Set(d.claim.filter((c) => c.reward === 'double').map((c) => c.date));
+  const add = (days: Iterable<[date: string, points: number]>) => [...days].reduce((n, [date, points]) => n + points * (twice.has(date) ? 2 : 1), 0);
+  const each = (dates: Iterable<string>, points: number) => add([...dates].map((date) => [date, points]));
+  const tasks = count(d.task.filter((t) => t.done).map((t) => t.doneOn ?? t.date));
+  const focus = d.focus.reduce((m, f) => m.set(f.date, (m.get(f.date) ?? 0) + f.minutes), new Map<string, number>());
   return {
-    tasks: tasks.reduce((n, c) => n + Math.min(DAILY_TASK_XP, c * XP.task), 0),
-    habits: d.check.length * XP.habit,
-    water: waterDays(d).size * XP.water,
-    food: meals * XP.food,
-    journal: new Set(d.journal.map((j) => j.date)).size * XP.journal,
-    workout: workoutDays(d).size * XP.workout,
-    goals: d.goal.filter((g) => g.doneOn).length * XP.goal,
-    focus: focus.reduce((n, m) => n + Math.min(60, Math.floor(m / 5)), 0), // a point every 5 minutes, up to 5 hours a day
+    tasks: add([...tasks].map(([date, n]) => [date, Math.min(DAILY_TASK_XP, n * XP.task)])),
+    habits: each(d.check.map((c) => c.date), XP.habit),
+    water: each(waterDays(d), XP.water),
+    food: each([...count(d.food.map((f) => f.date))].filter(([, n]) => n >= 2).map(([date]) => date), XP.food),
+    journal: each(new Set(d.journal.map((j) => j.date)), XP.journal),
+    workout: each(workoutDays(d), XP.workout),
+    goals: each(d.goal.flatMap((g) => g.doneOn ?? []), XP.goal),
+    focus: add([...focus].map(([date, m]) => [date, Math.min(60, Math.floor(m / 5))])), // a point every 5 minutes, up to 5 hours a day
   };
 }
 export const xp = (d: Data) => Object.values(xpBySource(d)).reduce((a, b) => a + b, 0);
 
-export const LEVELS = ['Seed', 'Sprout', 'Seedling', 'Sapling', 'Young tree', 'Leafy tree', 'Blossoming tree', 'Strong tree', 'Shade giver', 'Old friend'];
+export const LEVELS = ['Seed', 'Sprout', 'Seedling', 'Sapling', 'Young tree', 'Leafy tree', 'Blossoming tree', 'Strong tree', 'Shade giver', 'Old friend',
+  'Storm stander', 'Deep roots', 'Silver bark', 'Nesting place', 'Hilltop tree', 'Moonlit tree', 'River guardian', 'Grove keeper', 'Forest elder'];
 export const levelStart = (level: number) => 50 * level * (level - 1);
 
 export function level(points: number) {
@@ -185,7 +194,11 @@ export function level(points: number) {
 export const UNLOCKS: Record<number, string> = {
   2: 'Wildflowers', 3: 'Songbirds', 4: 'A bench under the tree', 5: 'A pond', 6: 'A lantern for the evenings', 7: 'A cabin with a warm window',
   8: 'A cat who moves in', 9: 'Fireflies', 10: 'String lights', 12: 'A hot-air balloon', 15: 'Shooting stars',
+  17: 'A boat on the pond', 19: 'A dog who joins the cat', 21: 'A waterfall', 23: 'A treehouse', 26: 'Northern lights', 30: 'Snowy Sundays',
 };
+
+/** "A pond, streak saver and glass sounds" */
+export const listed = (names: string[]) => names.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 // ---------- earned rewards ----------
 /** Lengths of unbroken runs. `gap` is how many days apart two dates may be and still count as one run. */
@@ -203,36 +216,50 @@ export function runs(dates: Iterable<string>, gap = 1): number[] {
 export type Reward = { id: string; title: string; how: string; note: string; ready: number; got: number; have: number; of: number };
 
 export function rewards(d: Data, today: string): Reward[] {
+  const spent = (id: string) => d.claim.reduce((n, c) => n + +(c.reward === id || c.from === id) - +(c.to === id), 0);
   const make = (id: string, title: string, how: string, note: string, of: number, dates: Iterable<string>, gap: number): Reward => {
     const all = [...new Set(dates)].filter((x) => x <= today).sort();
     const r = runs(all, gap);
     const alive = all.length > 0 && daysBetween(all.at(-1)!, today) <= gap;
     const got = r.reduce((n, len) => n + Math.floor(len / of), 0);
-    const used = d.claim.filter((c) => c.reward === id).length;
-    return { id, title, how, note, of, got, ready: Math.max(0, got - used), have: alive ? r.at(-1)! % of : 0 };
+    return { id, title, how, note, of, got, ready: Math.max(0, got - spent(id)), have: alive ? r.at(-1)! % of : 0 };
   };
   const hours = Math.floor(d.focus.reduce((n, f) => n + f.minutes, 0) / 60);
-  const usedPlay = d.claim.filter((c) => c.reward === 'play').length;
   return [
     make('cheat', 'Cheat meal', 'Work out 3 times, with at most one rest day in between', 'Pick something you love and enjoy it. One meal does not undo three workouts.', 3, workoutDays(d), 2),
     make('lazy', 'Slow morning', 'Reach your water target 7 days in a row', 'Sleep in, skip the alarm, make a proper breakfast.', 7, waterDays(d), 1),
     make('movie', 'Movie night', 'Write or record your journal 5 nights in a row', 'Phone away, lights down, popcorn allowed.', 5, d.journal.map((j) => j.date), 1),
-    { id: 'play', title: 'Guilt-free break', how: 'Focus for 5 hours in total', note: 'Two hours of games, reels or nothing at all.', of: 5, got: Math.floor(hours / 5), ready: Math.max(0, Math.floor(hours / 5) - usedPlay), have: hours % 5 },
+    { id: 'play', title: 'Guilt-free break', how: 'Focus for 5 hours in total', note: 'Two hours of games, reels or nothing at all.', of: 5, got: Math.floor(hours / 5), ready: Math.max(0, Math.floor(hours / 5) - spent('play')), have: hours % 5 },
   ];
 }
 
-/** Days in a row with at least one thing done, counting back from today or yesterday. */
-export function streak(d: Data, today: string): number {
+/** Powers come with levels. They have the shape of a reward so both can share one list. */
+export function powers(d: Data, lvl: number): Reward[] {
+  const make = (id: string, title: string, of: number, how: string, note: string): Reward => {
+    const got = Math.floor(lvl / of);
+    return { id, title, how, note, of, got, ready: Math.max(0, got - d.claim.filter((c) => c.reward === id).length), have: lvl % of };
+  };
+  return [
+    make('saver', 'Streak saver', 4, 'One every 4 levels. Covers a day you missed', 'Your streak carries on as if you had been here that day.'),
+    make('double', 'Double XP day', 5, 'One every 5 levels. Everything counts twice for a day', 'Everything you do today counts twice, also what you have already done. It ends at midnight.'),
+    make('swap', 'Reward swap', 6, 'One every 6 levels. Trades one earned reward for another', 'Give up a reward you have earned and get a different one.'),
+  ];
+}
+
+/** Days in a row with at least one thing done, counting back from today or yesterday, and the missed day that a streak saver would join to an older run. */
+export function streaks(d: Data, today: string): { now: number; missed: string | null; saved: number } {
   const active = new Set([
     ...d.task.filter((t) => t.done).map((t) => t.doneOn ?? t.date),
     ...d.check.map((c) => c.date), ...d.journal.map((j) => j.date), ...d.water.map((w) => w.date),
     ...d.food.map((f) => f.date), ...d.workout.map((w) => w.date), ...d.focus.map((f) => f.date),
+    ...d.claim.filter((c) => c.reward === 'saver').map((c) => c.date),
   ]);
-  let at = active.has(today) ? today : addDays(today, -1);
-  let n = 0;
-  for (; active.has(at); at = addDays(at, -1)) n++;
-  return n;
+  const run = (at: string) => { let n = 0; for (; active.has(at); at = addDays(at, -1)) n++; return n; };
+  const from = active.has(today) ? today : addDays(today, -1);
+  const now = run(from), gap = addDays(from, -now), before = run(addDays(gap, -1));
+  return before && daysBetween(gap, today) <= 7 ? { now, missed: gap, saved: now + 1 + before } : { now, missed: null, saved: now };
 }
+export const streak = (d: Data, today: string) => streaks(d, today).now;
 
 // ---------- sleep and wake ----------
 export function sleepPlan(d: Data, p: Profile, today: string) {

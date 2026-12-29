@@ -9,7 +9,7 @@ type Line = { role: 'user' | 'assistant'; text: string; did?: string[] };
 
 const DID: Record<string, string> = {
   add_task: 'Added a to-do', update_task: 'Changed a to-do', check_habit: 'Updated a habit', log_food: 'Logged food', log_water: 'Logged water',
-  log_workout: 'Logged a workout', log_weight: 'Logged your weight', add_goal: 'Added a goal', update_goal: 'Updated a goal',
+  log_workout: 'Logged a workout', log_weight: 'Logged your weight', add_goal: 'Added a goal', add_treat: 'Added a treat', update_goal: 'Updated a goal',
   add_habit: 'Added a habit', update_habit: 'Changed a habit', write_journal: 'Wrote in your journal', change_settings: 'Changed your settings', open_page: 'Opened a page', start_focus: 'Started a focus timer',
 };
 

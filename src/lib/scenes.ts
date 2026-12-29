@@ -79,12 +79,20 @@ export const SCENES: Record<Season, [id: string, by: string, hue: number][]> = {
   ],
 };
 
+/** Sets that levels unlock, made of the same photos: season and place in its list. */
+export const SETS: Record<string, [Season, number][]> = {
+  water: [['summer', 0], ['autumn', 7], ['summer', 3], ['winter', 1], ['summer', 8], ['summer', 4], ['summer', 6], ['monsoon', 2], ['summer', 10], ['autumn', 6], ['summer', 12], ['summer', 11], ['summer', 9]],
+  mountains: [['winter', 4], ['spring', 1], ['summer', 5], ['autumn', 0], ['spring', 4], ['winter', 1], ['summer', 1], ['monsoon', 5], ['spring', 8], ['winter', 7], ['autumn', 5], ['spring', 10], ['monsoon', 10]],
+  flowers: [['summer', 2], ['spring', 3], ['spring', 6], ['spring', 2], ['spring', 8], ['spring', 0], ['spring', 12], ['spring', 5], ['summer', 7], ['spring', 11], ['spring', 4], ['spring', 9], ['spring', 7]],
+  night: [['winter', 5], ['winter', 8], ['winter', 2], ['summer', 7], ['winter', 0], ['autumn', 6], ['winter', 9], ['winter', 3], ['summer', 2], ['winter', 11], ['autumn', 2], ['winter', 10], ['spring', 12]],
+};
+
 /** The photo for the week that date falls in. Weeks start on Monday and keep their photo when the season turns halfway. */
-export function sceneFor(date: string, region: Exclude<Region, 'auto'>) {
+export function sceneFor(date: string, region: Exclude<Region, 'auto'>, set = '') {
   const monday = addDays(date, -((day(date).getDay() + 6) % 7));
-  const s = season(monday, region);
   const week = Math.round(daysBetween('2026-12-28', monday) / 7);
-  const n = ((week % 13) + 13) % 13;
+  const turn = ((week % 13) + 13) % 13;
+  const [s, n] = SETS[set]?.[turn] ?? [season(monday, region), turn];
   const [id, by, found] = SCENES[s][n];
   // Grass and dry leaves measure as yellow-green, which turns to mud once dark enough for text. Lean them to leaf green or amber.
   const hue = found > 95 && found < 145 ? 148 : found > 55 && found <= 95 ? 55 : found;

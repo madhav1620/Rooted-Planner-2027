@@ -70,7 +70,7 @@
   });
 
   let el: HTMLElement;
-  $effect(() => { el.focus(); });
+  $effect(() => { el.focus(); return nav.over(() => (nav.focus = false)); });
 </script>
 
 <div class="focus" role="dialog" aria-modal="true" aria-label="Focus mode" tabindex="-1" bind:this={el}>

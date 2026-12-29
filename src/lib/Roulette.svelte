@@ -66,6 +66,7 @@
   }
   // Another page or a session opened some other way, such as the phone's back button.
   $effect(() => { void [nav.view, nav.focus]; untrack(hide); });
+  $effect(() => { if (open) return nav.over(hide); });
 </script>
 
 <svelte:window onkeydown={(e) => { if (open && e.key === 'Escape') hide(); }} onresize={hide} onblur={hide} />

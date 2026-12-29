@@ -1,14 +1,17 @@
 <script lang="ts">
-  import { saved, setSound, soundOn } from '../lib/sound';
+  import { play, saved, setSound, setTouch, soundOn, touch, type Sound } from '../lib/sound';
   import { invoke } from '@tauri-apps/api/core';
-  import { Check, Copy, FolderDown, FolderUp, GraduationCap, Music2, Pipette } from '@lucide/svelte';
+  import { Check, Copy, FolderDown, FolderUp, GraduationCap, Lock, Music2, Pipette, Volume2 } from '@lucide/svelte';
   import { db } from '../lib/db.svelte';
+  import { EXTRAS, TREES, type Slot } from '../lib/extras';
   import HabitEditor from '../lib/HabitEditor.svelte';
   import type { Profile, Region } from '../lib/logic';
   import { music } from '../lib/music.svelte';
   import { nav } from '../lib/nav.svelte';
   import Pairing from '../lib/Pairing.svelte';
   import { allowNotifications } from '../lib/reminders';
+  import { sceneFor } from '../lib/scenes';
+  import { LAND } from '../lib/sky';
 
   const p = $derived(db.profile);
   const set = (c: Partial<Profile>) => db.setProfile(c).then(() => db.refreshTargets());
@@ -63,6 +66,16 @@
     e.currentTarget.value = '';
   }
   async function copyOut() { try { db.say(`Copied to ${await invoke<string>('backup_to_documents')} on this phone`); } catch (e) { db.say(String(e)); } }
+  let press = $state<string>(touch());
+  const usualPhoto = $derived(sceneFor(db.today, db.region).src);
+  const leaf = (c: string[]) => `linear-gradient(120deg, ${c[0]} 0 34%, ${c[1]} 0 67%, ${c[2]} 0)`;
+  const SLOTS: [Slot, string, string][] = [['ticks', 'Ticks', 'Ocean'], ['photos', 'Weekly photos', 'Season'], ['tree', 'Your tree', 'Season'], ['sound', 'Press sounds', 'Wood']];
+  const chosen = $derived<Record<Slot, string>>({ ticks: db.ticks, photos: db.photos, tree: db.tree, sound: press === 'wood' ? '' : press });
+  function choose(slot: Slot, id: string) {
+    if (slot !== 'sound') return set({ [slot]: id });
+    setTouch((press = id || 'wood') as Sound);
+    play('wood');
+  }
   const kept = $derived([['habits', 'Habits', 'At their times'], ['water', 'Water', 'Three times a day, until you hit your target'], ['sleep', 'Journal and bedtime', '45 minutes before bed, then at bedtime']] as const);
 </script>
 
@@ -90,6 +103,25 @@
     </div>
     <label class="row"><span class="grow">Sounds<br /><span class="soft small">On this device only</span></span><input class="switch" type="checkbox" checked={soundOn()} onchange={(e) => { setSound(e.currentTarget.checked); saved(); }} /></label>
     <p class="soft small">This week’s photo: {db.scene.by} on Unsplash</p>
+  </section>
+
+  <section class="panel stack">
+    <h2>Earned with levels</h2>
+    {#each SLOTS as [slot, title, usual]}
+      <h3>{title}</h3>
+      <div class="tints" role="group" aria-label={title}>
+        {#each [{ level: 1, id: '', name: usual, look: '' }, ...EXTRAS.filter((x) => x.slot === slot)] as x (x.id)}
+          {@const locked = db.level.n < x.level}
+          <button aria-pressed={chosen[slot] === x.id} disabled={locked} onclick={() => choose(slot, x.id)}>
+            <i class={slot === 'ticks' ? `ball ${x.look || 'ocean'}` : 'plate'} style:--t={slot === 'tree' ? leaf(TREES[x.id] ?? LAND[db.season].leaves) : 'var(--fill)'}>
+              {#if slot === 'photos'}<img src={x.look || usualPhoto} alt="" loading="lazy" decoding="async" />{/if}
+              {#if locked}<Lock size={18} />{:else if chosen[slot] === x.id}<Check size={20} />{:else if slot === 'sound'}<Volume2 size={18} />{/if}
+            </i>{x.name}{#if locked}<span class="soft">Level {x.level}</span>{/if}
+          </button>
+        {/each}
+      </div>
+    {/each}
+    <p class="soft small">Press sounds are for this device only</p>
   </section>
 
   <section class="panel stack">
@@ -187,6 +219,8 @@
   .tints { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 10px; } .tints > * { position: relative; padding: 0; display: grid; gap: 6px; justify-items: center; font-size: 0.84rem; font-weight: 560; cursor: pointer; }
   .tints i { width: 100%; height: 52px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--t); transition: scale 0.4s var(--spring); } .tints > :active i { scale: 0.95; } .tints .none i { background: linear-gradient(135deg, #ffffffb3, #ffffff26 45%, #ffffff66); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
   .tints :is([aria-pressed='true'], .on, .own:focus-within) i { outline: 3px solid var(--accent); outline-offset: 3px; } .own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .tints .ball { width: 52px; border-radius: 50%; background: radial-gradient(circle at 33% 22%, #fffffff2 4%, #ffffff73 16%, #fff0 42%), var(--pearl); } .tints button { align-content: start; text-align: center; } .tints button:disabled { opacity: 1; } .tints :disabled i { opacity: 0.55; } .tints .ocean { --pearl: linear-gradient(135deg, #2f8fe6, #1b93b5 40%, #4f74e6 72%, #8a68dd); }
+  .plate { position: relative; overflow: hidden; } .plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .tints i :global(svg) { position: relative; filter: drop-shadow(0 1px 3px #000b); }
   code { overflow-wrap: anywhere; font-size: 0.85rem; } .cmd { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; margin-top: 4px; border-radius: 13px; background: var(--fill); } .cmd code { flex: 1; user-select: all; }
   .file { justify-self: start; position: relative; cursor: pointer; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .file:focus-within { outline: 2.5px solid var(--accent); }
 </style>

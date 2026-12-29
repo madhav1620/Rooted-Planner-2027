@@ -10,6 +10,7 @@
   let box: HTMLElement, end: HTMLElement;
   const ready = $derived(!!db.status.ai.provider);
   const TRY = ['What next?', 'I had 2 rotis and dal', 'Plan my evening', 'How was my week?'];
+  $effect(() => { if (open) return nav.over(() => box.hidePopover()); });
   const toEnd = async () => { await tick(); end?.scrollIntoView({ block: 'end' }); };
 
   async function send(q: string) {

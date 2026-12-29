@@ -9,6 +9,10 @@ export const note = (done: number) => TUNE[done % TUNE.length];
 export const soundOn = () => localStorage.getItem('sound') !== 'off';
 export const setSound = (on: boolean) => localStorage.setItem('sound', on ? 'on' : 'off');
 
+/** What a press is made of. Another recording can be earned with levels (extras.ts). */
+export const touch = () => (localStorage.getItem('touch') ?? 'wood') as Sound;
+export const setTouch = (to: Sound) => localStorage.setItem('touch', to);
+
 const ready = new Map<Sound, Promise<AudioBuffer>>();
 export function load(name: Sound) {
   if (!ready.has(name)) ready.set(name, fetch(`/sounds/${name}.flac`).then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)));
@@ -23,6 +27,7 @@ let ctx: AudioContext | undefined, out: AudioNode, heard = 0, rest = 0;
 export async function play(name: Sound, wait = 0, rate = 1, loud = 1) {
   if (!soundOn()) return;
   heard = performance.now();
+  if (name === 'wood') name = touch();
   if (!ctx) {
     ctx = new AudioContext();
     // Takes the hiss off the top, and keeps sounds that land together from crackling.
@@ -53,7 +58,7 @@ const TOUCH: [string, () => void][] = [
 ];
 /** Every press that has no sound of its own gets one that fits it. */
 export function startSound() {
-  const warm = () => { for (const n of ['wood', 'drop', 'glass', ...TUNE, 'a3'] as Sound[]) load(n); };
+  const warm = () => { for (const n of [touch(), 'drop', 'glass', ...TUNE, 'a3'] as Sound[]) load(n); };
   setTimeout(warm, 1200); // after the first page is up
   addEventListener('click', (e) => {
     const el = (e.target as Element).closest?.<HTMLElement>('button, summary, input[type=checkbox]');

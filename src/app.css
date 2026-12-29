@@ -26,7 +26,7 @@
   --sheen: linear-gradient(#ffffff73, #fff0 64px), radial-gradient(130% 100% at 0 0, #58b4ff3d, #58b4ff00 60%), radial-gradient(120% 110% at 100% 100%, #35d6ac3d, #35d6ac00 58%);
   --under: 0 7px 0 -4px #ffffff59, 0 7px 14px -6px #0b4a5e47; /* a second pane, peeking out below */
   --raised: linear-gradient(#ffffffd9, #ffffff6b); --raise: inset 0 1px 1px #fff, inset 0 -7px 10px -7px #fff, inset 0 0 0 1px #ffffff80, 0 4px 14px #0b2a3a38;
-  --pearl: linear-gradient(135deg, #2f8fe6, #1b93b5 40%, #4f74e6 72%, #8a68dd); --on-pearl: #fff;
+  --pearl: linear-gradient(135deg, #2f8fe6, #1b93b5 40%, #4f74e6 72%, #8a68dd); --on-pearl: #fff; --pour: #3f86dd;
   color-scheme: light;
 }
 [data-theme='dark'] {
@@ -45,6 +45,11 @@
   --raised: linear-gradient(#ffffff42, #ffffff17); --raise: inset 0 1px 1px #ffffffa6, inset 0 -7px 10px -7px #ffffff59, inset 0 0 0 1px #ffffff2e, 0 4px 14px #0006;
   color-scheme: dark;
 }
+/* Ball colours that levels unlock. */
+[data-ticks='sunset'], .ball.sunset { --pearl: linear-gradient(135deg, #f0653f, #e0487a 48%, #a04bc0); --pour: #e0586a; }
+[data-ticks='aurora'], .ball.aurora { --pearl: linear-gradient(135deg, #0f9f7a, #1590b8 45%, #6a55d6); --pour: #17988f; }
+[data-ticks='gold'], .ball.gold { --pearl: linear-gradient(135deg, #c07d0a, #a8690a 45%, #8f5210); --pour: #b87709; }
+[data-ticks='ruby'], .ball.ruby { --pearl: linear-gradient(135deg, #e02b50, #b81545 50%, #7d1246); --pour: #c41f4b; }
 [data-backdrop='colour'] { --on: var(--ink); --on-shade: none; }
 [data-backdrop='colour'][data-phone] .page { --frost: none; --dim: #0000; }
 /* Liquid glass: nothing in it but light. A chosen colour goes in as a thin stain. */
@@ -182,7 +187,7 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: var(--safe
 }
 
 /* An empty check box is a small bowl. Ticking it pours the colour in until it rises out as a ball. */
-.bowl { position: relative; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(var(--pour) 0 0) 0 100% / 100% 0 no-repeat, radial-gradient(circle at 50% 88%, #ffffffb3, #fff0 58%), var(--hollow); box-shadow: inset 0 3px 5px -0.5px var(--deep), inset 0 0 0 1px var(--lip), inset 0 -1.5px 1.5px #ffffffb3, 0 1px 1px #ffffff80; transition: background-size 0.2s, scale 0.5s var(--spring); --pour: #3f86dd; --hollow: #0b2a3a26; --deep: #0b1f2e8c; --lip: #0b1f2e38; }
+.bowl { position: relative; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(var(--pour) 0 0) 0 100% / 100% 0 no-repeat, radial-gradient(circle at 50% 88%, #ffffffb3, #fff0 58%), var(--hollow); box-shadow: inset 0 3px 5px -0.5px var(--deep), inset 0 0 0 1px var(--lip), inset 0 -1.5px 1.5px #ffffffb3, 0 1px 1px #ffffff80; transition: background-size 0.2s, scale 0.5s var(--spring); --hollow: #0b2a3a26; --deep: #0b1f2e8c; --lip: #0b1f2e38; }
 [data-theme='dark'] .bowl { --hollow: #0000004d; --deep: #000000bf; --lip: #ffffff47; background-image: linear-gradient(var(--pour) 0 0), radial-gradient(circle at 50% 88%, #ffffff38, #fff0 58%); box-shadow: inset 0 3px 5px -0.5px var(--deep), inset 0 0 0 1px var(--lip), inset 0 -1.5px 1.5px #ffffff73, 0 1px 1px #ffffff26; }
 .bowl::before { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: radial-gradient(circle at 33% 22%, #fffffff2 4%, #ffffff73 16%, #fff0 42%), radial-gradient(circle at 62% 96%, #ffffff66, #fff0 44%), var(--pearl); box-shadow: inset 0 -5px 8px -5px #0b1f5e80, 0 5px 11px -2px #1f5fb38c; scale: 0.3; opacity: 0; transition: scale 0.18s, opacity 0.12s; }
 .bowl > * { position: relative; }

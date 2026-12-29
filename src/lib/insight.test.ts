@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bend } from './glass';
 import * as I from './insight';
 import * as L from './logic';
-import { SCENES, sceneFor } from './scenes';
+import { EXTRAS } from './extras';
+import { SCENES, SETS, sceneFor } from './scenes';
 
 const p = { ...L.newProfile, waterGoal: 2000, kcalGoal: 2000 };
 let n = 0;
@@ -10,7 +11,7 @@ const row = <T,>(x: T) => ({ ...x, id: `r${n++}` });
 const today = '2027-03-15';
 const ago = (k: number) => L.addDays(today, -k);
 function data(change: Partial<L.Data> = {}): L.Data {
-  return { task: [], habit: [], check: [], food: [], water: [], workout: [], body: [], vital: [], journal: [], goal: [], focus: [], claim: [], profile: [], ...change };
+  return { task: [], habit: [], check: [], food: [], water: [], workout: [], body: [], vital: [], journal: [], goal: [], focus: [], claim: [], treat: [], profile: [], ...change };
 }
 const water = (k: number, ml: number) => row({ ml, goal: 2000, date: ago(k), time: '10:00' });
 const night = (k: number, h: number, bed = '23:00') => row({ date: ago(k), sleepMin: h * 60, bed, wake: '06:30' });
@@ -62,6 +63,10 @@ describe('scenery and glass', () => {
       expect(sceneFor('2027-01-04', r)).toEqual(sceneFor('2027-01-10', r));
     }
     expect(Object.values(SCENES).every((s) => s.length === 13)).toBe(true);
+  });
+  it('shows a chosen set, thirteen different photos in a row', () => {
+    for (const set of EXTRAS.filter((x) => x.slot === 'photos').map((x) => x.id)) expect(new Set(range(0, 12).map((w) => sceneFor(L.addDays('2027-01-04', w * 7), 'india', set).src)).size, set).toBe(13);
+    expect(Object.keys(SETS)).toHaveLength(4);
   });
   it('bends light most at the rim and not in the middle', () => {
     const b = bend(64, { rim: 20, depth: 40 });

@@ -1,17 +1,18 @@
 <script lang="ts">
   import { db } from './db.svelte';
+  import { TREES } from './extras';
   import { LAND } from './sky';
 
-  let { amount = 1 }: { amount?: number } = $props();
+  let { amount = 1, season = db.season }: { amount?: number; season?: typeof db.season } = $props();
   let canvas: HTMLCanvasElement;
   let wake = () => {};
   $effect(() => {
-    const kind = db.season;
+    const kind = season, leaves = TREES[db.tree] ?? LAND[kind].leaves;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const g = canvas.getContext('2d')!;
     const many = Math.round({ winter: 46, spring: 18, summer: 0, monsoon: 90, autumn: 18 }[kind] * amount);
     if (!many) return;
-    const colours = kind === 'winter' ? ['#ffffff'] : kind === 'monsoon' ? ['#dcebf2'] : LAND[kind].leaves;
+    const colours = kind === 'winter' ? ['#ffffff'] : kind === 'monsoon' ? ['#dcebf2'] : leaves;
     const drops = Array.from({ length: many }, (_, i) => ({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.6, c: colours[i % colours.length], a: Math.random() * 6 }));
     let frame = 0, last = 0, shown = false;
     wake = () => { cancelAnimationFrame(frame); if (shown) frame = requestAnimationFrame(draw); };

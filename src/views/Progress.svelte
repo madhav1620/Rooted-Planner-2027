@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowDown, ArrowUp, Clapperboard, Gamepad2, Lock, Pizza, Sparkle, Sunrise } from '@lucide/svelte';
+  import { ArrowDown, ArrowUp, Clapperboard, Flame, Gamepad2, Gift, Lock, Pizza, Plus, Repeat, Sparkle, Sunrise, Trash2, Zap } from '@lucide/svelte';
   import { shower } from '../lib/celebrate';
   import Chart from '../lib/Chart.svelte';
   import { db } from '../lib/db.svelte';
   import Donut from '../lib/Donut.svelte';
+  import { gains, ideas } from '../lib/extras';
   import Globe from '../lib/Globe.svelte';
   import { ICON } from '../lib/icons';
   import { NAME, patterns, score, trend, whyDay, whyPart, whyPoint, type Key } from '../lib/insight';
@@ -12,7 +13,7 @@
   import Sheet from '../lib/Sheet.svelte';
   import Why from '../lib/Why.svelte';
 
-  const REWARD: Record<string, typeof Pizza> = { cheat: Pizza, lazy: Sunrise, movie: Clapperboard, play: Gamepad2 };
+  const REWARD: Record<string, typeof Pizza> = { cheat: Pizza, lazy: Sunrise, movie: Clapperboard, play: Gamepad2, saver: Flame, double: Zap, swap: Repeat };
   let year = $state(+db.today.slice(0, 4));
   let using = $state<L.Reward | null>(null);
   let look = $state<string | null>(null);
@@ -54,6 +55,35 @@
   const unlocks = Object.entries(L.UNLOCKS).map(([l, name]) => ({ l: +l, name }));
   const day = $derived(look && { tasks: db.data.task.filter((t) => (t.doneOn ?? t.date) === look && t.done), habits: L.dueHabits(db.data, look).filter((h) => L.isChecked(db.data, h.id, look!)), kcal: L.eaten(db.data, look), ml: L.drunk(db.data, look), journal: db.data.journal.filter((j) => j.date === look) });
 
+  const next = $derived(gains(db.data, db.level.n, db.level.n + 1));
+  const run = $derived(L.streaks(db.data, db.today));
+  const twice = $derived(L.claimed(db.data, 'double', db.today));
+  let give = $state(''), get = $state('');
+  const spare = $derived(db.rewards.filter((r) => r.ready));
+  const nDays = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  /** A power is saved under the day it is for, so pressing on two devices spends one. */
+  async function power() {
+    const id = using!.id, date = id === 'saver' ? run.missed! : db.today, saved = run.saved;
+    if (!(await db.add('claim', id === 'swap' ? { reward: id, date, from: give, to: get } : { reward: id, date }, id === 'swap' ? undefined : `claim:${id}:${date}`))) return;
+    shower();
+    db.say(id === 'saver' ? `Your streak is ${nDays(saved)}` : id === 'double' ? 'Everything counts twice until midnight' : `You have a ${db.rewards.find((r) => r.id === get)!.title.toLowerCase()} now`);
+    using = null;
+  }
+
+  /** The treat being written, with an empty id while it is new. */
+  let treat = $state<L.Row<L.Treat> | null>(null);
+  const old = $derived(db.treats.find((t) => t.id === treat?.id));
+  /** A treat has to be earned, so only levels still ahead can be picked. One that is already here keeps its level. */
+  const least = $derived(old && old.level <= db.level.n ? old.level : db.level.n + 1);
+  async function saveTreat(e: SubmitEvent) {
+    e.preventDefault();
+    const { id, ...t } = treat!, data = { ...t, title: t.title.trim(), level: Math.round(t.level) };
+    if (data.title && (await (id ? db.edit('treat', { ...t, id }, data) : db.add('treat', data)))) treat = null;
+  }
+  function enjoy(t: L.Row<L.Treat>) {
+    db.edit('treat', t, { usedOn: db.today }).then((ok) => { if (ok) { shower(); db.say(`Enjoy: ${t.title}`, () => db.edit('treat', t, { usedOn: null })); } });
+  }
+
   function claim() {
     db.add('claim', { reward: using!.id, date: db.today });
     shower();
@@ -70,9 +100,26 @@
     <div class="stack grow">
       <div class="row wrap"><h2 class="grow">Level {db.level.n}, {db.level.name}</h2><strong class="num">{db.xp.toLocaleString('en-GB')} XP</strong></div>
       <span class="bar"><i style:width="{(db.level.into / db.level.need) * 100}%"></i></span>
-      <p class="soft small num">{db.level.need - db.level.into} XP to level {db.level.n + 1}</p>
+      <p class="soft small num">{db.level.need - db.level.into} XP to level {db.level.n + 1}{#if next.treats.length + next.more.length}, which brings: {L.listed([...next.treats, ...next.more])}{/if}</p>
+      {#if twice}<p class="row small"><Zap size={16} /><strong>Double XP until midnight</strong></p>{/if}
       <ul class="unlocks">{#each unlocks as u}<li class:off={db.level.n < u.l} title="Level {u.l}">{#if db.level.n < u.l}<Lock size={13} />{:else}<Sparkle size={13} />{/if}{u.name}</li>{/each}</ul>
     </div>
+  </section>
+
+  <section class="panel stack">
+    <div class="row"><h2 class="grow">Your treats</h2><button class="btn" onclick={() => (treat = { id: '', level: db.level.n + 1, title: '' })}><Plus size={18} />Add a treat</button></div>
+    {#if db.treats.length}
+      <ul class="rewards">
+        {#each db.treats as t (t.id)}
+          {@const here = db.level.n >= t.level && !t.usedOn}
+          <li class:ready={here} class:had={t.usedOn}>
+            <span class="dot"><Gift size={22} /></span>
+            <button class="grow what" onclick={() => (treat = { ...t })}><strong>{t.title}</strong><br /><span class="soft small">{t.usedOn ? `Enjoyed on ${L.short(t.usedOn)}` : `Level ${t.level}${here ? ', you made it' : ''}`}</span></button>
+            {#if here}<button class="btn main" onclick={() => enjoy(t)}>Use it</button>{/if}
+          </li>
+        {/each}
+      </ul>
+    {:else}<p class="soft">Pick a level and something you want. It is yours when you get there.</p>{/if}
   </section>
 
   <section class="panel stats"><Momentum /></section>
@@ -113,19 +160,20 @@
     <section class="panel stats"><Chart title="Workouts, minutes" data={per((d) => db.data.workout.filter((w) => w.date === d).reduce((n, w) => n + w.minutes, 0))} unit="min" why={why('workout')} /></section>
   </div>
 
+  {#snippet reward(r: L.Reward)}
+    {@const Icon = REWARD[r.id]}
+    <li class:ready={r.ready}>
+      <span class="dot"><Icon size={22} /></span>
+      <span class="grow"><strong>{r.title}{r.ready > 1 ? `, ${r.ready} saved` : ''}</strong><br /><span class="soft small">{r.how}</span></span>
+      {#if r.ready}<button class="btn main" onclick={() => { give = spare[0]?.id ?? ''; get = ''; using = r; }}>Use it</button>
+      {:else}<span class="pips" role="img" aria-label="{r.have} of {r.of}">{#each Array(r.of) as _, i}<i class:on={i < r.have}></i>{/each}</span>{/if}
+    </li>
+  {/snippet}
   <section class="panel stack">
     <h2>Rewards</h2>
-    <ul class="rewards">
-      {#each db.rewards as r (r.id)}
-        {@const Icon = REWARD[r.id]}
-        <li class:ready={r.ready}>
-          <span class="dot"><Icon size={22} /></span>
-          <span class="grow"><strong>{r.title}{r.ready > 1 ? `, ${r.ready} saved` : ''}</strong><br /><span class="soft small">{r.how}</span></span>
-          {#if r.ready}<button class="btn main" onclick={() => (using = r)}>Use it</button>
-          {:else}<span class="pips" role="img" aria-label="{r.have} of {r.of}">{#each Array(r.of) as _, i}<i class:on={i < r.have}></i>{/each}</span>{/if}
-        </li>
-      {/each}
-    </ul>
+    <ul class="rewards">{#each db.rewards as r (r.id)}{@render reward(r)}{/each}</ul>
+    <h3>Special powers</h3>
+    <ul class="rewards">{#each db.powers as r (r.id)}{@render reward(r)}{/each}</ul>
   </section>
 
   <section class="panel stats stack">
@@ -145,9 +193,34 @@
 </div>
 
 <Sheet title={using?.title ?? ''} bind:open={() => !!using, (v) => { if (!v) using = null; }}>
+  {@const id = using?.id}
   <p>{using?.note}</p>
+  {#if id === 'saver'}
+    {#if run.missed}<p>You missed {L.long(run.missed)}. Covering it takes your streak from {nDays(run.now)} to <strong>{nDays(run.saved)}</strong>.</p>
+    {:else}<p class="soft">There is nothing to save now. When you miss one day, come back within a week and use it here.</p>{/if}
+  {:else if id === 'double' && twice}<p class="soft">Today is already a double XP day.</p>
+  {:else if id === 'swap'}
+    {#if spare.length}
+      <h3>Give up</h3><div class="choices">{#each spare as r}<button aria-pressed={give === r.id} onclick={() => { give = r.id; if (get === give) get = ''; }}>{r.title}</button>{/each}</div>
+      <h3>Get</h3><div class="choices">{#each db.rewards.filter((r) => r.id !== give) as r}<button aria-pressed={get === r.id} onclick={() => (get = r.id)}>{r.title}</button>{/each}</div>
+    {:else}<p class="soft">Earn a reward first, then you can trade it here.</p>{/if}
+  {/if}
   {#if using?.id === 'cheat'}<p class="soft">Ideas: your favourite biryani, a proper pizza, chole bhature, or dessert from the place you have been avoiding. Log it like any other meal, no guilt.</p>{/if}
-  <div class="row"><button class="btn grow" onclick={() => (using = null)}>Save it for later</button><button class="btn main grow" onclick={claim}>Use it today</button></div>
+  <div class="row"><button class="btn grow" onclick={() => (using = null)}>Save it for later</button><button class="btn main grow" onclick={db.powers.some((x) => x.id === id) ? power : claim} disabled={(id === 'saver' && !run.missed) || (id === 'double' && twice) || (id === 'swap' && !(give && get))}>{id === 'saver' ? 'Cover that day' : id === 'swap' ? 'Swap' : 'Use it today'}</button></div>
+</Sheet>
+
+<Sheet title={treat?.id ? 'Edit treat' : 'Add a treat'} bind:open={() => !!treat, (v) => { if (!v) treat = null; }}>
+  {#if treat}
+    <form class="stack" onsubmit={saveTreat}>
+      <label class="field">Level<input type="number" min={least} max="100" step="1" required bind:value={treat.level} /></label>
+      <label class="field">Treat<input bind:value={treat.title} required maxlength="80" placeholder={ideas(treat.level)[0]} /></label>
+      {#if !treat.id}<div class="choices">{#each ideas(treat.level) as x}<button type="button" aria-pressed={treat.title === x} onclick={() => (treat!.title = x)}>{x}</button>{/each}</div>{/if}
+      <div class="row">
+        {#if treat.id}<button type="button" class="btn bad" onclick={() => { db.remove('treat', treat!, 'Treat'); treat = null; }}><Trash2 size={18} />Delete</button>{/if}
+        <button class="btn main grow">Save</button>
+      </div>
+    </form>
+  {/if}
 </Sheet>
 
 <Sheet title={look ? L.long(look) : ''} bind:open={() => !!look, (v) => { if (!v) look = null; }}>
@@ -166,6 +239,7 @@
   .key { display: flex; align-items: center; gap: 6px; } .key i { width: 14px; height: 7px; border-radius: 4px; background: var(--accent); } .key .old { height: 5px; margin-left: 8px; background: var(--soft); opacity: 0.55; }
   .found { display: flex; gap: 12px; align-items: center; }
   .rewards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 6px 34px; } .rewards li { display: flex; align-items: center; gap: 14px; min-height: 66px; } .rewards .dot { width: 48px; height: 48px; } .ready .dot { background: var(--accent); color: var(--on-accent); }
+  .what { min-height: 48px; overflow-wrap: anywhere; } .had strong { color: var(--soft); text-decoration: line-through; }
   .pips { display: flex; gap: 4px; } .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .pips .on { background: var(--accent); }
   .totals { display: flex; flex-wrap: wrap; gap: 4px 30px; max-width: none; } .totals strong { font: 680 1.5rem/1.2 var(--display); }
   .year { position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 3px 8px; align-items: center; } .year > div:not(.tip) { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 3px; }

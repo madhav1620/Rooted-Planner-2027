@@ -3,6 +3,7 @@
   import { QrCode, RefreshCw } from '@lucide/svelte';
   import qrcode from 'qrcode-generator';
   import { db } from './db.svelte';
+  import { nav } from './nav.svelte';
   import { allowNotifications } from './reminders';
 
   let code = $state(''), busy = $state(false), scanning = $state(false);
@@ -26,10 +27,9 @@
     if ((await requestPermissions()) !== 'granted') return db.say('Allow the camera for Rooted in Android settings, or paste the code instead');
     scanning = true;
     document.documentElement.classList.add('scanning'); // the camera shows behind the page
-    const back = () => cancel();
-    addEventListener('popstate', back, { once: true });
+    const closed = nav.over(cancel);
     try { join((await scan({ windowed: true, formats: [Format.QRCode] })).content); } catch { /* cancelled */ }
-    removeEventListener('popstate', back);
+    closed();
     document.documentElement.classList.remove('scanning');
     scanning = false;
   }

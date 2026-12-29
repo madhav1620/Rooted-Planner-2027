@@ -25,6 +25,7 @@
     place();
     card?.focus();
   });
+  $effect(() => nav.over(() => (nav.tour = false)));
   const below = $derived(!box || box.top + box.height / 2 < innerHeight / 2);
 </script>
 

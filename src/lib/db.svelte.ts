@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { extra } from './extras';
 import * as L from './logic';
 import { note, play, saved } from './sound';
 import type { Data, Kinds, Profile, Row } from './logic';
@@ -11,9 +12,9 @@ export type Status = {
   mobile: boolean; dataDir: string; exe: string; syncOn: boolean; pairing: string; mcpOn: boolean; keepRunning: boolean;
   paired: string | null; autostart: boolean; ai: { provider: string; model: string; hasKey: boolean };
 };
-type Celebration = { type: 'level'; level: number } | { type: 'reward'; id: string } | { type: 'goal'; title: string };
+type Celebration = { type: 'level'; level: number; from: number } | { type: 'reward'; id: string } | { type: 'goal'; title: string };
 
-const KINDS: (keyof Kinds)[] = ['task', 'habit', 'check', 'food', 'water', 'workout', 'body', 'vital', 'journal', 'goal', 'focus', 'claim', 'profile'];
+const KINDS: (keyof Kinds)[] = ['task', 'habit', 'check', 'food', 'water', 'workout', 'body', 'vital', 'journal', 'goal', 'focus', 'claim', 'treat', 'profile'];
 
 class Planner {
   #recs = $state.raw(new Map<string, Rec>());
@@ -39,12 +40,17 @@ class Planner {
   /** Whether the week's photo is behind everything. */
   scenic = $derived(['photo', 'blend', 'glass'].includes(this.profile.backdrop));
   dark = $derived(this.profile.theme === 'auto' ? this.minute < this.sun.rise || this.minute > this.sun.set : this.profile.theme === 'dark');
-  scene = $derived(sceneFor(this.today, this.region));
-  tint = $derived(this.profile.tint === 'photo' ? `oklch(0.6 0.13 ${this.scene.hue})` : this.profile.tint);
-  days = $derived(index(this.data));
   xp = $derived(L.xp(this.data));
   level = $derived(L.level(this.xp));
+  photos = $derived(extra('photos', this.profile.photos, this.level.n));
+  scene = $derived(sceneFor(this.today, this.region, this.photos));
+  tree = $derived(extra('tree', this.profile.tree, this.level.n));
+  ticks = $derived(extra('ticks', this.profile.ticks, this.level.n));
+  tint = $derived(this.profile.tint === 'photo' ? `oklch(0.6 0.13 ${this.scene.hue})` : this.profile.tint);
+  days = $derived(index(this.data));
   rewards = $derived(L.rewards(this.data, this.today));
+  powers = $derived(L.powers(this.data, this.level.n));
+  treats = $derived(this.data.treat.toSorted((a, b) => a.level - b.level || a.id.localeCompare(b.id)));
   weight = $derived(L.latestWeight(this.data.body));
 
   async start() {
@@ -71,7 +77,7 @@ class Planner {
     const [level, ready] = [this.level.n, Object.fromEntries(this.rewards.map((r) => [r.id, r.got]))];
     edit();
     for (const r of this.rewards) if (r.got > ready[r.id]) this.celebrations.push({ type: 'reward', id: r.id });
-    if (this.level.n > level) this.celebrations.push({ type: 'level', level: this.level.n });
+    if (this.level.n > level) this.celebrations.push({ type: 'level', level: this.level.n, from: level });
   }
 
   async #put(recs: Pick<Rec, 'id' | 'kind' | 'data' | 'deleted'>[]) {
