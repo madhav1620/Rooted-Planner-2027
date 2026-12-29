@@ -3254,6 +3254,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tokio",
  "webpki-root-certs",
+ "windows",
 ]
 
 [[package]]

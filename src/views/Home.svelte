@@ -7,7 +7,9 @@
   import Habits from '../lib/Habits.svelte';
   import { trend } from '../lib/insight';
   import * as L from '../lib/logic';
+  import { music } from '../lib/music.svelte';
   import { nav } from '../lib/nav.svelte';
+  import Player from '../lib/Player.svelte';
   import Sheet from '../lib/Sheet.svelte';
   import TaskList from '../lib/TaskList.svelte';
   import Tick from '../lib/Tick.svelte';
@@ -51,6 +53,8 @@
 
   <div class="hello"><h1>{hello}{#if p.name},<br />{p.name}{/if}</h1><p>{line}</p></div>
 
+  {#if music.now}<section class="panel song"><Player /></section>{/if}
+
   <section class="panel next" data-tour="add">
     <ul class="list">
       {#each left.slice(0, 3) as x (x.id)}
@@ -76,7 +80,7 @@
 
 <style>
   /* Everything sits low, in reach of a thumb, and the photo keeps the top. */
-  .home { min-height: 100dvh; grid-template-rows: auto 1fr auto auto; gap: 14px; padding-inline: 18px; }
+  .home { min-height: 100dvh; grid-template-rows: auto 1fr; gap: 14px; padding-inline: 18px; }
   .chip { justify-self: end; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 5px 18px 5px 5px; border-radius: 25px; font-size: 0.9rem; transition: scale 0.5s var(--spring); } .chip:active { scale: 0.95; } .chip .row { gap: 5px; }
   .hello { align-self: end; padding: 72px 6px 16px; color: var(--on); text-shadow: var(--on-shade); } h1 { font-size: 2.55rem; line-height: 1.08; overflow-wrap: anywhere; } .hello p { margin-top: 10px; font-size: 1.06rem; font-weight: 560; max-width: 32ch; }
   .next { padding: 8px 18px 4px; } .next li { min-height: 58px; gap: 5px; } li button.grow { min-height: 44px; font-size: 1.04rem; font-weight: 560; overflow-wrap: anywhere; } li .row, .more { gap: 23px; padding-left: 3px; }

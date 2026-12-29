@@ -36,6 +36,8 @@ class Planner {
   season = $derived(L.season(this.today, this.region));
   sun = $derived(L.sun(this.today, this.region));
   minute = $derived(this.now.getHours() * 60 + this.now.getMinutes());
+  /** Whether the week's photo is behind everything. */
+  scenic = $derived(['photo', 'blend', 'glass'].includes(this.profile.backdrop));
   dark = $derived(this.profile.theme === 'auto' ? this.minute < this.sun.rise || this.minute > this.sun.set : this.profile.theme === 'dark');
   scene = $derived(sceneFor(this.today, this.region));
   tint = $derived(this.profile.tint === 'photo' ? `oklch(0.6 0.13 ${this.scene.hue})` : this.profile.tint);
@@ -46,10 +48,10 @@ class Planner {
   weight = $derived(L.latestWeight(this.data.body));
 
   async start() {
-    this.status = await invoke<Status>('status');
-    this.#apply(await invoke<Rec[]>('load'));
-    await listen<Rec[]>('changed', (e) => this.#change(() => this.#apply(e.payload)));
-    await listen<string>('trouble', (e) => this.say(e.payload));
+    await Promise.all([listen<Rec[]>('changed', (e) => this.#change(() => this.#apply(e.payload))), listen<string>('trouble', (e) => this.say(e.payload))]); // before loading, so no change slips between
+    const [status, recs] = await Promise.all([invoke<Status>('status'), invoke<Rec[]>('load')]);
+    this.status = status;
+    this.#apply(recs);
     this.ready = true;
     setInterval(() => (this.now = new Date()), 10_000);
     document.addEventListener('visibilitychange', () => { this.now = new Date(); this.sync(); }); // leaving too, so the last edit is not stuck here overnight
@@ -114,7 +116,7 @@ class Planner {
   /** Keeps the stored targets in step with weight and season, where assistants read them too. */
   refreshTargets() {
     if (!this.profile.toured) return; // an untouched profile must not look newer than the one on another device
-    const waterGoal = L.waterGoal(this.weight, this.season);
+    const waterGoal = this.profile.waterOwn || L.waterGoal(this.weight, this.season);
     const activity = L.measured(this.data, this.today).activity || this.profile.activity;
     const kcalGoal = L.calorieGoal({ ...this.profile, activity }, this.weight, this.now.getFullYear());
     if (waterGoal !== this.profile.waterGoal || kcalGoal !== this.profile.kcalGoal) this.setProfile({ waterGoal, kcalGoal });
@@ -135,6 +137,7 @@ class Planner {
   }
   addWater(ml: number, date: string) {
     play('drop', 0, 0.9 + Math.random() * 0.25); // no two drops sound the same
+    play('drop', 0.1, 1.3 + Math.random() * 0.2, 0.4);
     return this.add('water', { ml, goal: this.profile.waterGoal, date, time: L.clock(new Date()) });
   }
   async setGoalProgress(g: Row<L.Goal>, progress: number) {

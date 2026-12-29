@@ -179,14 +179,24 @@ impl Store {
         let (stem, ext) = name.rsplit_once('.').ok_or("Bad recording name")?;
         let ok = !stem.is_empty()
             && stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-            && ["webm", "m4a", "ogg"].contains(&ext);
+            && ["webm", "m4a", "ogg", "mp4"].contains(&ext);
         if ok { Ok(self.dir.join("journal").join(name)) } else { Err("Bad recording name".into()) }
     }
 
     pub fn save_audio(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        self.save_piece(name, bytes, true, true)
+    }
+
+    /// The recording only gets its real name once the last piece is in, so a half one is never played or synced.
+    pub fn save_piece(&self, name: &str, bytes: &[u8], first: bool, last: bool) -> Result<(), String> {
         let path = self.audio_path(name)?;
         let tmp = path.with_extension("part");
-        fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| e.to_string())
+        let write = || {
+            let mut f = fs::OpenOptions::new().write(true).create(first).truncate(first).append(!first).open(&tmp)?;
+            io::Write::write_all(&mut f, bytes)?;
+            if last { fs::rename(&tmp, &path) } else { Ok(()) }
+        };
+        write().map_err(|e| e.to_string())
     }
 
     /// Recordings the journal mentions whose file is not on this device.
@@ -251,5 +261,17 @@ pub mod tests {
             assert!(s.audio_path(bad).is_err(), "{bad}");
         }
         assert!(s.audio_path("2027-01-01-abc.webm").is_ok());
+    }
+
+    #[test]
+    fn a_recording_in_pieces_appears_whole_or_not_at_all() {
+        let s = temp();
+        let path = s.audio_path("2027-01-01-v.webm").unwrap();
+        s.save_piece("2027-01-01-v.webm", b"left over", true, false).unwrap();
+        s.save_piece("2027-01-01-v.webm", b"good ", true, false).unwrap();
+        assert!(!path.exists());
+        s.save_piece("2027-01-01-v.webm", b"night", false, true).unwrap();
+        assert_eq!(fs::read(path).unwrap(), b"good night");
+        assert!(s.save_piece("2027-01-01-w.webm", b"x", false, true).is_err()); // no beginning
     }
 }

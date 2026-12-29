@@ -1,4 +1,4 @@
-// Development only: lets the interface run in a browser. `?now=2027-07-15T17:00`, `?empty`, `?mobile`.
+// Development only: lets the interface run in a browser. `?now=2027-07-15T17:00`, `?empty`, `?mobile`, `?music`, `?ask`.
 import { mockIPC } from '@tauri-apps/api/mocks';
 import * as L from './lib/logic';
 
@@ -38,6 +38,7 @@ if (!q.has('empty')) {
   add('task', { title: 'Buy running shoes', date: L.addDays(today, -1), time: null, done: false });
 }
 const status = { mobile: q.has('mobile'), dataDir: 'C:\\Users\\sam\\Rooted', exe: 'C:\\Users\\sam\\AppData\\Local\\Rooted\\rooted.exe', syncOn: false, pairing: '', mcpOn: false, keepRunning: true, paired: null, autostart: false, ai: { provider: '', model: '', hasKey: false } };
+let song = true;
 mockIPC((cmd, a: any) => {
   if (cmd === 'load') return [...recs.values()];
   if (cmd === 'status') return { ...status };
@@ -46,5 +47,7 @@ mockIPC((cmd, a: any) => {
   if (cmd === 'set_mcp') status.mcpOn = a.on;
   if (cmd === 'set_ai') status.ai = { provider: a.provider, model: a.model, hasKey: !!a.key };
   if (cmd === 'list_models') return ['qwen3:8b', 'llama3.1:8b'];
+  if (cmd === 'music') return { allowed: !q.has('ask'), track: q.has('music') ? { title: 'Monsoon Evening', artist: 'Sample Artist', app: 'Spotify', playing: song, at: 74, length: 231, art: null } : null };
+  if (cmd === 'music_do' && a.what === 'toggle') song = !song;
   if (cmd === 'chat') return new Promise((ok) => setTimeout(() => ok({ text: 'Done. That is about 410 kcal, so you have room for a proper dinner.', did: ['log_food'] }), 900));
 }, { shouldMockEvents: true });

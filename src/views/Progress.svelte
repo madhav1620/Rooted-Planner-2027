@@ -75,10 +75,10 @@
     </div>
   </section>
 
-  <section class="panel"><Momentum /></section>
+  <section class="panel stats"><Momentum /></section>
 
   <div class="two even">
-    <section class="panel stack">
+    <section class="panel stats stack">
       <div class="row"><h2 class="grow">This week</h2><span class="key soft small"><i></i>Now<i class="old"></i>Week before</span></div>
       {#if t.ready}
         <ul>{#each t.parts as x (x.key)}{@const Icon = ICON[x.key]}
@@ -90,7 +90,7 @@
         {/each}</ul>
       {:else}<p class="soft">Two weeks of days unlock this.</p>{/if}
     </section>
-    <section class="panel stack">
+    <section class="panel stats stack">
       <h2>What moves your score</h2>
       {#each found as f (f.key)}{@const Icon = ICON[f.key]}
         <div class="found" title="From {f.days} days. They go together, which does not prove one causes the other.">
@@ -102,15 +102,15 @@
   </div>
 
   <div class="two even">
-    <section class="panel"><Donut title="Where your XP comes from" slices={points} unit="XP" /></section>
-    <section class="panel"><Donut title="Focus, last 30 days" slices={focus} unit="min" /></section>
+    <section class="panel stats"><Donut title="Where your XP comes from" slices={points} unit="XP" /></section>
+    <section class="panel stats"><Donut title="Focus, last 30 days" slices={focus} unit="min" /></section>
   </div>
 
   <div class="charts">
-    <section class="panel"><Chart title="Calories" data={per((d) => L.eaten(db.data, d))} unit="kcal" target={db.profile.kcalGoal} color="var(--food)" why={why('food')} /></section>
-    <section class="panel"><Chart title="Water" data={per((d) => L.drunk(db.data, d) / 1000)} unit="L" target={db.profile.waterGoal / 1000} color="var(--water)" show={(n) => String(+n.toFixed(2))} why={why('water')} /></section>
-    <section class="panel"><Chart title="Focus, minutes" data={per((d) => db.data.focus.filter((f) => f.date === d).reduce((n, f) => n + f.minutes, 0))} unit="min" color="var(--focus)" why={why('focus')} /></section>
-    <section class="panel"><Chart title="Workouts, minutes" data={per((d) => db.data.workout.filter((w) => w.date === d).reduce((n, w) => n + w.minutes, 0))} unit="min" color="var(--workout)" why={why('workout')} /></section>
+    <section class="panel stats"><Chart title="Calories" data={per((d) => L.eaten(db.data, d))} unit="kcal" target={db.profile.kcalGoal} why={why('food')} /></section>
+    <section class="panel stats"><Chart title="Water" data={per((d) => L.drunk(db.data, d) / 1000)} unit="L" target={db.profile.waterGoal / 1000} show={(n) => String(+n.toFixed(2))} why={why('water')} /></section>
+    <section class="panel stats"><Chart title="Focus, minutes" data={per((d) => db.data.focus.filter((f) => f.date === d).reduce((n, f) => n + f.minutes, 0))} unit="min" why={why('focus')} /></section>
+    <section class="panel stats"><Chart title="Workouts, minutes" data={per((d) => db.data.workout.filter((w) => w.date === d).reduce((n, w) => n + w.minutes, 0))} unit="min" why={why('workout')} /></section>
   </div>
 
   <section class="panel stack">
@@ -128,7 +128,7 @@
     </ul>
   </section>
 
-  <section class="panel stack">
+  <section class="panel stats stack">
     <div class="row wrap"><h2 class="grow">Your {year}</h2>
       {#if +db.today.slice(0, 4) !== 2027}<div class="choices">{#each [2026, 2027, 2028].filter((y) => y === 2027 || y === year || y === +db.today.slice(0, 4)) as y}<button aria-pressed={y === year} onclick={() => (year = y)}>{y}</button>{/each}</div>{/if}
     </div>

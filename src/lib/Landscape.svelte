@@ -13,7 +13,11 @@
     const dim = (x: string) => mix(x, '#101d30', s.dark);
     return { far: mix(dim(c.far), s.low, 0.35), mid: dim(c.mid), near: dim(c.near), leaves: c.leaves.map((x) => mix(x, '#101d30', s.dark * 0.8)), wood: mix('#6b4f3d', '#101a28', s.dark * 0.7), snow: dim('#f4f8fb') };
   });
-  const tree = $derived(grow(level, db.season === 'winter'));
+  // A badge is 40 pixels wide. A few big leaves look the same there as four hundred small ones, and the page opens much sooner.
+  const tree = $derived.by(() => {
+    const t = grow(level, db.season === 'winter');
+    return still ? { ...t, branches: t.branches.filter((b) => b.w > 3), leaves: t.leaves.filter((_, i) => i % 6 === 0).map((f) => ({ ...f, r: f.r * 2 })) } : t;
+  });
   const has = (l: number) => level >= l;
 
   // The sun crosses by day, the moon by night, both as a fraction of their own arc.
@@ -31,7 +35,7 @@
 
 <div class="scene" class:still style:background="linear-gradient({s.top}, {s.mid} 55%, {s.low} 90%, {ground} 95%)" aria-hidden="true">
   <div class="stars" style:opacity={Math.max(0, (s.dark - 0.4) * 2.6)}>
-    {#each stars as st}<i style:left="{st.x}%" style:top="{st.y}%" style:width="{st.r}px" style:height="{st.r}px"></i>{/each}
+    {#each still ? [] : stars as st}<i style:left="{st.x}%" style:top="{st.y}%" style:width="{st.r}px" style:height="{st.r}px"></i>{/each}
     {#if has(15)}<b class="shooting"></b>{/if}
   </div>
   <div class="orb" class:moon={!orb.day} style:left="{orb.x}%" style:top="{orb.y}%"></div>
@@ -89,7 +93,7 @@
       {/if}
     </g>
 
-    {#if has(2) && db.season !== 'winter'}
+    {#if has(2) && db.season !== 'winter' && !still}
       {#each flowers as f}<circle cx={f.x} cy={f.y} r="3" fill={mix(['#ffffff', '#f7c6d4', '#f9dd7c'][f.c], '#101d30', s.dark * 0.7)} />{/each}
     {/if}
     {#if has(3) && !night}
@@ -98,7 +102,7 @@
     {#if has(12)}
       <g class="balloon"><path d="M640 96c0-26-19-42-42-42s-42 16-42 42c0 22 24 40 32 52h20c8-12 32-30 32-52Z" fill="#e8745a" /><path d="M598 54c-12 0-18 18-18 42 0 22 6 40 10 52h16c4-12 10-30 10-52 0-24-6-42-18-42Z" fill="#f7d9a3" /><path d="M590 160h16v11h-16z" fill="#7a5238" /><path d="M589 148v12M607 148v12" stroke="#7a5238" /></g>
     {/if}
-    {#if has(9) && night}
+    {#if has(9) && night && !still}
       {#each Array(12) as _, i}<circle class="fly" style:--i={i} cx={400 + ((i * 83) % 460)} cy={300 + ((i * 47) % 76)} r="2.4" fill="#f5f0a0" />{/each}
     {/if}
     <path d="M0 402Q300 372 640 396T1200 384V421H0Z" style:fill={ground} />

@@ -3,8 +3,9 @@
   import type { Point, Reason } from './insight';
   import Why from './Why.svelte';
 
-  let { title, data, kind = 'bar', color = 'var(--accent)', unit = '', target = 0, max = 0, height = 170, mini = false, names, why = () => [], show = (n: number) => Math.round(n).toLocaleString('en-GB') }:
-    { title: string; data: Point[]; kind?: 'bar' | 'line'; color?: string; unit?: string; target?: number; max?: number; height?: number; mini?: boolean; names?: [string, string]; why?: (date: string) => Reason[]; show?: (n: number) => string } = $props();
+  const color = 'var(--accent)'; // one series is always the theme's own colour
+  let { title, data, kind = 'bar', unit = '', target = 0, max = 0, height = 170, mini = false, names, why = () => [], show = (n: number) => Math.round(n).toLocaleString('en-GB') }:
+    { title: string; data: Point[]; kind?: 'bar' | 'line'; unit?: string; target?: number; max?: number; height?: number; mini?: boolean; names?: [string, string]; why?: (date: string) => Reason[]; show?: (n: number) => string } = $props();
 
   const id = $props.id();
   let w = $state(0), at = $state(-1);
@@ -36,7 +37,7 @@
   const line = $derived(kind === 'line' ? curve((d) => d.value) : '');
   const ghost = $derived(names ? curve((d) => d.was) : '');
   const firstIndex = $derived(data.findIndex((d) => d.value !== null)), lastIndex = $derived(data.findLastIndex((d) => d.value !== null));
-  const every = $derived(Math.ceil(data.length / Math.max(1, Math.floor((w - left) / 56))));
+  const every = $derived(Math.ceil(data.length / Math.max(1, Math.floor((w - left) / 72))));
   const bar = $derived(Math.max(1, Math.min(mini ? 14 : 20, slot - 3)));
   const now = $derived(at >= 0 ? data[at] : null);
   function move(e: PointerEvent & { currentTarget: Element }) {

@@ -56,7 +56,7 @@
 
 <div class="page">
   <header><h1>Body</h1>
-    <div class="row wrap"><button class="btn" onclick={openVital}><Moon size={18} />Sleep, readings</button><button class="btn" onclick={openBody}><Scale size={18} />Weight</button><button class="btn" onclick={() => { form = { type: 'Gym', minutes: 45, date: db.today }; sheet = 'workout'; }}><Dumbbell size={18} />Workout</button></div>
+    <div class="group lens"><button onclick={openVital}><Moon size={18} />Health</button><button onclick={openBody}><Scale size={18} />Weight</button><button onclick={() => { form = { type: 'Gym', minutes: 45, date: db.today }; sheet = 'workout'; }}><Dumbbell size={18} />Workout</button></div>
   </header>
 
   <section class="panel stack">
@@ -107,11 +107,11 @@
   </section>
 
   <div class="charts">
-    <section class="panel"><Chart title="Weight" kind="line" data={weights} unit="kg" color="var(--weight)" why={why('weight')} show={(n) => String(+n.toFixed(1))} /></section>
-    <section class="panel"><Chart title="Sleep" data={series('sleepMin').map((d) => ({ ...d, value: d.value === null ? null : d.value / 60 }))} unit="hours" target={p.sleepHours} color="var(--sleep)" why={why('sleep')} show={(n) => String(+n.toFixed(1))} /></section>
-    <section class="panel"><Chart title="Steps" data={series('steps')} unit="steps" color="var(--workout)" /></section>
-    <section class="panel"><Chart title="Heart rate" kind="line" data={series('hr')} unit="bpm" color="var(--hr)" why={why('hr')} /></section>
-    <section class="panel"><Chart title="Blood sugar" kind="line" data={series('glucose')} unit="mg/dL" color="var(--glucose)" why={why('glucose')} /></section>
+    <section class="panel stats"><Chart title="Weight" kind="line" data={weights} unit="kg" why={why('weight')} show={(n) => String(+n.toFixed(1))} /></section>
+    <section class="panel stats"><Chart title="Sleep" data={series('sleepMin').map((d) => ({ ...d, value: d.value === null ? null : d.value / 60 }))} unit="hours" target={p.sleepHours} why={why('sleep')} show={(n) => String(+n.toFixed(1))} /></section>
+    <section class="panel stats"><Chart title="Steps" data={series('steps')} unit="steps" /></section>
+    <section class="panel stats"><Chart title="Heart rate" kind="line" data={series('hr')} unit="bpm" why={why('hr')} /></section>
+    <section class="panel stats"><Chart title="Blood sugar" kind="line" data={series('glucose')} unit="mg/dL" why={why('glucose')} /></section>
   </div>
   <section class="panel stack">
     <h2>Workouts</h2>

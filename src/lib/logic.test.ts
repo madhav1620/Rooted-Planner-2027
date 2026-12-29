@@ -162,6 +162,14 @@ describe('suggestions', () => {
   });
 });
 
+describe('the More wheel', () => {
+  it('opens what the finger slides towards', () => {
+    expect([[-60, -20], [-25, -60], [25, -60], [60, -20]].map(([x, y]) => L.sector(x, y, -90))).toEqual([0, 1, 2, 3]); // phone, opening up
+    expect([[20, -60], [60, -25], [60, 25], [20, 60]].map(([x, y]) => L.sector(x, y, 0))).toEqual([0, 1, 2, 3]); // laptop, opening right
+    expect([L.sector(5, -10, -90), L.sector(0, 60, -90)]).toEqual([-1, -1]); // a twitch, or away from it
+  });
+});
+
 describe('quick add', () => {
   const q = (s: string) => L.parseQuick(s, '2027-01-06'); // a Wednesday
   it('finds a time and a day', () => {

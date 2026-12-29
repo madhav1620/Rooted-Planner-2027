@@ -4,12 +4,14 @@ import { LAND } from './sky';
 
 // Without a worker, because the app's security policy only runs its own files.
 const fire = confetti.create(undefined, { resize: true, useWorker: false, disableForReducedMotion: true });
-const leaf = confetti.shapeFromPath('M0 10C0 4 5 0 12 0 12 7 7 11 0 10Z');
+// With its size worked out here. Left to itself the library scans a million pixels for it every time the app opens.
+const leaf = confetti.shapeFromPath({ path: 'M0 10C0 4 5 0 12 0 12 7 7 11 0 10Z', matrix: [0.83, 0, 0, 0.83, -5, -4.2] as unknown as DOMMatrix });
 const colors = () => (db.season === 'winter' ? ['#8fbdea', '#dcebf7', '#f3c969'] : [...LAND[db.season].leaves, '#f3c969']);
 
-/** The same few leaves for a phone. Each is a small picture the graphics chip moves alone, where confetti repaints the whole screen for every frame. */
-function leaves(r: DOMRect) {
+/** A few leaves from the thing you just ticked. Each is a small picture the graphics chip moves alone, where confetti repaints the whole screen for every frame. */
+export function puff(from: Element) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = from.getBoundingClientRect();
   for (let i = 0; i < 9; i++) {
     const el = document.createElement('i'), a = (i / 9) * Math.PI * 2, far = 36 + Math.random() * 34, turn = Math.random() * 360;
     el.style.cssText = `position:fixed;z-index:90;pointer-events:none;left:${r.left + r.width / 2 - 6}px;top:${r.top + r.height / 2 - 5}px;width:12px;height:9px;border-radius:0 100% 0 100%;background:${colors()[i % colors().length]}`;
@@ -17,13 +19,6 @@ function leaves(r: DOMRect) {
     const [x, y] = [Math.cos(a) * far, Math.sin(a) * far];
     el.animate([{ transform: `rotate(${turn}deg) scale(0.3)`, opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${turn + 140}deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x * 1.15}px, ${y + 46}px) rotate(${turn + 260}deg)`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(0.15, 0.8, 0.4, 1)' }).onfinish = () => el.remove();
   }
-}
-
-/** A few leaves from the thing you just ticked. */
-export function puff(from: Element) {
-  const r = from.getBoundingClientRect();
-  if (db.status.mobile) return leaves(r);
-  fire({ particleCount: 14, spread: 70, startVelocity: 16, gravity: 0.7, ticks: 70, scalar: 0.9, shapes: [leaf], colors: colors(), origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
 }
 
 export function shower() {

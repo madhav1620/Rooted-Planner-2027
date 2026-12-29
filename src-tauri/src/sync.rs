@@ -9,7 +9,8 @@ use futures_util::{StreamExt, stream};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, net::{IpAddr, Ipv4Addr, UdpSocket}, time::Duration};
 
-pub const PORT: u16 = 27270;
+/// Tests use their own, so they also run while Rooted is open.
+pub const PORT: u16 = if cfg!(test) { 27279 } else { 27270 };
 const CLOCK_SLACK_MS: i64 = 10 * 60 * 1000;
 
 #[derive(Serialize, Deserialize)]

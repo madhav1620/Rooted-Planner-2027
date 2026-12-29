@@ -1,10 +1,11 @@
 <script lang="ts">
   import { saved, setSound, soundOn } from '../lib/sound';
   import { invoke } from '@tauri-apps/api/core';
-  import { Copy, FolderDown, FolderUp, GraduationCap, Image, Pipette } from '@lucide/svelte';
+  import { Check, Copy, FolderDown, FolderUp, GraduationCap, Music2, Pipette } from '@lucide/svelte';
   import { db } from '../lib/db.svelte';
   import HabitEditor from '../lib/HabitEditor.svelte';
   import type { Profile, Region } from '../lib/logic';
+  import { music } from '../lib/music.svelte';
   import { nav } from '../lib/nav.svelte';
   import Pairing from '../lib/Pairing.svelte';
   import { allowNotifications } from '../lib/reminders';
@@ -12,9 +13,11 @@
   const p = $derived(db.profile);
   const set = (c: Partial<Profile>) => db.setProfile(c).then(() => db.refreshTargets());
 
-  const GROUNDS = [['photo', 'Scenery'], ['blend', 'Blended'], ['colour', 'Solid colour']] as const;
+  const GROUNDS = [['photo', 'Scenery'], ['blend', 'Blended'], ['glass', 'Liquid glass'], ['colour', 'Solid colour'], ['plain', 'Minimal']] as const;
+  // Each is only a colour and light or dark, on the minimal background.
+  const MINIMAL = [['Paper', '#7c7c7c', 'light'], ['Ink', '#808080', 'dark'], ['Mist', '#5d83a6', 'light'], ['Sage', '#6f9079', 'light'], ['Sand', '#a98a5b', 'light'], ['Blush', '#b57a86', 'light'], ['Midnight', '#5f7fc4', 'dark'], ['Forest', '#5d9377', 'dark'], ['Plum', '#9a78b8', 'dark']] as const;
   const TINTS = [['#2f7fd1', 'Ocean'], ['#1f9e93', 'Lagoon'], ['#3d9a50', 'Leaf'], ['#c98a12', 'Amber'], ['#dd6a3f', 'Coral'], ['#d4527f', 'Rose'], ['#7d5fd3', 'Violet'], ['#77828a', 'Graphite']];
-  const own = $derived(p.tint !== 'photo' && !TINTS.some(([h]) => h === p.tint));
+  const own = $derived(p.tint !== 'photo' && ![...TINTS, ...MINIMAL.map((m) => [m[1]])].some(([h]) => h === p.tint));
 
   const AI: Record<string, { name: string; key: boolean; note: string }> = {
     '': { name: 'None', key: false, note: '' },
@@ -69,12 +72,17 @@
   <section class="panel stack">
     <h2>Theme</h2>
     <div class="grounds" role="group" aria-label="Background">
-      {#each GROUNDS as [id, name]}<button aria-pressed={p.backdrop === id} onclick={() => set({ backdrop: id })}><span class={id}>{#if id !== 'colour'}<img src={db.scene.src} alt="" />{/if}<i></i></span>{name}</button>{/each}
+      {#each GROUNDS as [id, name]}<button aria-pressed={p.backdrop === id} onclick={() => set(id === 'glass' ? { backdrop: id, tint: 'photo' } : { backdrop: id })}><span class={id}>{#if id === 'photo' || id === 'blend' || id === 'glass'}<img src={db.scene.src} alt="" decoding="async" />{/if}<i></i></span>{name}</button>{/each}
     </div>
-    <div class="tints" role="group" aria-label="Glass tint">
-      <button aria-label="Match the photo" title="Match the photo" aria-pressed={p.tint === 'photo'} style:--t="oklch(0.6 0.13 {db.scene.hue})" onclick={() => set({ tint: 'photo' })}><Image size={18} /></button>
-      {#each TINTS as [hex, name]}<button aria-label={name} title={name} aria-pressed={p.tint === hex} style:--t={hex} onclick={() => set({ tint: hex })}></button>{/each}
-      <label class="own" class:on={own} title="Your own colour" style:--t={own ? p.tint : 'conic-gradient(#e5484d, #f2a600, #30a46c, #0090ff, #8e4ec6, #e5484d)'}><Pipette size={17} /><input type="color" aria-label="Your own colour" value={own ? p.tint : '#3f8fa8'} onchange={(e) => set({ tint: e.currentTarget.value })} /></label>
+    <h3>Minimal themes</h3>
+    <div class="minimal" role="group" aria-label="Minimal themes">
+      {#each MINIMAL as [name, tint, theme]}<button class={theme} style:--t={tint} aria-pressed={p.backdrop === 'plain' && p.tint === tint && p.theme === theme} onclick={() => set({ backdrop: 'plain', tint, theme })}><span><i></i><i></i><b></b></span>{name}</button>{/each}
+    </div>
+    <h3>{p.backdrop === 'glass' ? 'Colour in the glass' : 'Colour'}</h3>
+    <div class="tints" role="group" aria-label="Colour">
+      <button class:none={p.backdrop === 'glass'} aria-pressed={p.tint === 'photo'} style:--t="oklch(0.6 0.13 {db.scene.hue})" onclick={() => set({ tint: 'photo' })}><i>{#if p.tint === 'photo'}<Check size={20} />{/if}</i>{p.backdrop === 'glass' ? 'Clear' : 'Photo'}</button>
+      {#each TINTS as [hex, name]}<button aria-pressed={p.tint === hex} style:--t={hex} onclick={() => set({ tint: hex })}><i>{#if p.tint === hex}<Check size={20} />{/if}</i>{name}</button>{/each}
+      <label class="own" class:on={own} title="Your own colour" style:--t={own ? p.tint : 'linear-gradient(90deg, #e5484d 0 20%, #f2a600 0 40%, #30a46c 0 60%, #0090ff 0 80%, #8e4ec6 0)'}><i><Pipette size={18} /></i>Your own<input type="color" aria-label="Your own colour" value={own ? p.tint : '#3f8fa8'} onchange={(e) => set({ tint: e.currentTarget.value })} /></label>
     </div>
     <div class="pair">
       <label class="field">Light or dark<select value={p.theme} onchange={(e) => set({ theme: e.currentTarget.value as Profile['theme'] })}><option value="auto">Follow the sun</option><option value="light">Always light</option><option value="dark">Always dark</option></select></label>
@@ -90,8 +98,24 @@
       <label class="field">Name<input value={p.name} maxlength="40" onchange={(e) => set({ name: e.currentTarget.value.trim() })} /></label>
       <label class="field">What you eat<select value={p.diet} onchange={(e) => set({ diet: e.currentTarget.value as Profile['diet'] })}><option value="veg">Vegetarian</option><option value="egg">Vegetarian and eggs</option><option value="any">Everything</option></select></label>
       <label class="field">Usual wake-up time<input type="time" value={p.wake} required onchange={(e) => e.currentTarget.value && set({ wake: e.currentTarget.value })} /></label>
+      <label class="field">Water a day, litres<input type="number" min="0.5" max="6" step="0.25" value={p.waterGoal / 1000} onchange={(e) => e.currentTarget.validity.valid && e.currentTarget.value && set({ waterOwn: +e.currentTarget.value * 1000 })} /></label>
       <label class="field">Hours of sleep<input type="number" min="5" max="12" step="0.5" value={p.sleepHours} onchange={(e) => e.currentTarget.validity.valid && set({ sleepHours: +e.currentTarget.value })} /></label>
     </div>
+  </section>
+
+  <section class="panel stack">
+    <h2>Music</h2>
+    {#if db.status.mobile && !music.allowed}
+      <p class="soft">See what Spotify is playing on your first page, and control it there. Android asks you to allow notification access for this. Rooted never reads your notifications.</p>
+      <button class="btn main" style:justify-self="start" onclick={() => music.do('allow')}><Music2 size={18} />Allow in Android settings</button>
+      <p class="soft small">If the switch is greyed out: open App info for Rooted, tap the three dots, choose Allow restricted settings, then come back here.</p>
+    {:else if !music.allowed}
+      <p class="soft">See what Spotify or Apple Music is playing on your first page, and control it there. Your Mac needs your permission: under Automation, turn on Spotify or Music for Rooted.</p>
+      <button class="btn main" style:justify-self="start" onclick={() => music.do('allow')}><Music2 size={18} />Allow in System Settings</button>
+    {:else}
+      <p class="soft">{music.now ? `Playing now: ${music.now.title}${music.now.artist ? `, ${music.now.artist}` : ''}` : 'Connected. Play a song in Spotify and it shows up on your first page.'}</p>
+      <button class="btn" style:justify-self="start" onclick={() => music.do('open')}><Music2 size={18} />Open Spotify</button>
+    {/if}
   </section>
 
   <section class="panel stack" data-tour="sync"><h2>Phone and laptop</h2><Pairing /></section>
@@ -105,7 +129,7 @@
     {/each}
     {#if !db.status.mobile}
       <label class="row"><span class="grow">Keep running when I close the window<br /><span class="soft small">So reminders and sync still work</span></span><input class="switch" type="checkbox" checked={db.status.keepRunning} onchange={(e) => toggle('set_keep_running', 'keepRunning', e.currentTarget)} /></label>
-      <label class="row"><span class="grow">Start with Windows</span><input class="switch" type="checkbox" checked={db.status.autostart} onchange={(e) => toggle('set_autostart', 'autostart', e.currentTarget)} /></label>
+      <label class="row"><span class="grow">Start when I sign in</span><input class="switch" type="checkbox" checked={db.status.autostart} onchange={(e) => toggle('set_autostart', 'autostart', e.currentTarget)} /></label>
     {/if}
     <button class="btn" style:justify-self="start" onclick={async () => db.say((await allowNotifications()) ? 'Notifications are on' : 'Notifications are blocked. Allow them for Rooted in your system settings')}>Check notifications</button>
   </section>
@@ -151,11 +175,18 @@
 </div>
 
 <style>
-  .grounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .grounds button { display: grid; gap: 7px; justify-items: center; font-weight: 580; font-size: 0.9rem; }
+  h3 { margin-top: 4px; }
+  .minimal { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px 10px; } .minimal button { display: grid; justify-items: center; gap: 6px; font-size: 0.84rem; font-weight: 560; }
+  .minimal span { width: 100%; aspect-ratio: 1.25; padding: 8px 9px; border-radius: 16px; display: grid; gap: 4px; align-content: end; background: oklch(from var(--t) 0.965 min(c * 0.2, 0.014) h); box-shadow: inset 0 0 0 1px var(--line); transition: scale 0.5s var(--spring); } .minimal button:active span { scale: 0.94; } .minimal .dark span { background: oklch(from var(--t) 0.13 min(c * 0.2, 0.02) h); }
+  .minimal i { height: 5px; border-radius: 3px; background: oklch(from var(--t) 0.3 min(c, 0.03) h / 0.25); } .minimal i + i { width: 60%; } .minimal .dark i { background: #ffffff40; } .minimal b { width: 14px; height: 14px; border-radius: 50%; background: oklch(from var(--t) 0.46 c h); } .minimal .dark b { background: oklch(from var(--t) 0.82 min(c, 0.12) h); }
+  .minimal [aria-pressed='true'] span { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .grounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; } .grounds button { display: grid; gap: 7px; justify-items: center; font-weight: 580; font-size: 0.9rem; }
   .grounds span { position: relative; width: 100%; aspect-ratio: 1.6; border-radius: 22px; overflow: hidden; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); transition: scale 0.5s var(--spring); } .grounds button:active span { scale: 0.95; } .grounds [aria-pressed='true'] span { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .grounds img { width: 100%; height: 100%; object-fit: cover; } .blend img { mask: linear-gradient(#000 20%, #0000 90%); } .grounds i { position: absolute; inset: auto 14% 14%; height: 34%; border-radius: 12px; background: var(--glass); backdrop-filter: blur(4px); box-shadow: inset 0 1px 0 var(--shine); }
-  .tints { display: flex; flex-wrap: wrap; gap: 12px; } .tints > * { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 32% 24%, #ffffffb3, #fff0 42%), var(--t); box-shadow: inset 0 -8px 14px -6px #ffffff73, inset 0 0 0 1px #ffffff59, 0 4px 12px #0003; cursor: pointer; transition: scale 0.5s var(--spring); } .tints > :hover { scale: 1.1; } .tints > :active { scale: 0.9; }
-  .tints :is([aria-pressed='true'], .on, .own:focus-within) { outline: 3px solid var(--accent); outline-offset: 3px; } .own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .grounds img { width: 100%; height: 100%; object-fit: cover; } .blend img { mask: linear-gradient(#000 20%, #0000 90%); } .grounds .glass i { background: linear-gradient(135deg, #ffffff8c, #ffffff14 40%, #ffffff4d); backdrop-filter: blur(1px) brightness(1.1); box-shadow: inset 0 0 0 1px #ffffffb3, 0 4px 12px #0004; } .grounds i { position: absolute; inset: auto 14% 14%; height: 34%; border-radius: 12px; background: var(--glass); backdrop-filter: blur(4px); box-shadow: inset 0 1px 0 var(--shine); }
+  /* Flat plates of the colour itself, like a paint card. */
+  .tints { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 10px; } .tints > * { position: relative; padding: 0; display: grid; gap: 6px; justify-items: center; font-size: 0.84rem; font-weight: 560; cursor: pointer; }
+  .tints i { width: 100%; height: 52px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--t); transition: scale 0.4s var(--spring); } .tints > :active i { scale: 0.95; } .tints .none i { background: linear-gradient(135deg, #ffffffb3, #ffffff26 45%, #ffffff66); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .tints :is([aria-pressed='true'], .on, .own:focus-within) i { outline: 3px solid var(--accent); outline-offset: 3px; } .own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   code { overflow-wrap: anywhere; font-size: 0.85rem; } .cmd { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; margin-top: 4px; border-radius: 13px; background: var(--fill); } .cmd code { flex: 1; user-select: all; }
   .file { justify-self: start; position: relative; cursor: pointer; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .file:focus-within { outline: 2.5px solid var(--accent); }
 </style>

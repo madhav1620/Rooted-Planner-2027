@@ -10,6 +10,8 @@
   import Momentum from '../lib/Momentum.svelte';
   import { MOODS } from '../lib/moods';
   import { nav, type View } from '../lib/nav.svelte';
+  import { music } from '../lib/music.svelte';
+  import Player from '../lib/Player.svelte';
   import Rings from '../lib/Rings.svelte';
   import TaskList from '../lib/TaskList.svelte';
   import Water from '../lib/Water.svelte';
@@ -43,8 +45,9 @@
   </header>
 
   <div class="bento">
-    <section class="panel c8" data-tour="score"><Momentum /></section>
-    <section class="panel c4 mid"><Rings /></section>
+    {#if music.now}<section class="panel song c12"><Player /></section>{/if}
+    <section class="panel stats c8" data-tour="score"><Momentum /></section>
+    <section class="panel stats c4 mid"><Rings /></section>
 
     <section class="panel c5 tall">
       <TaskList date={db.today} />
@@ -55,12 +58,12 @@
     </section>
     <section class="panel c3 half" data-tour="water"><Water /></section>
 
-    <section class="panel c4">
+    <section class="panel stats c4">
       <h3 class="row"><Moon size={18} /><span class="grow">Sleep</span>{@render go('body', 'Body')}</h3>
-      <Chart mini title="Hours slept this week" data={slept} color="var(--sleep)" unit="hours" show={(n) => String(+n.toFixed(1))} why={(d) => whyPoint(db.days, p, 'sleep', d)} />
+      <Chart mini title="Hours slept this week" data={slept} unit="hours" show={(n) => String(+n.toFixed(1))} why={(d) => whyPoint(db.days, p, 'sleep', d)} />
       <p class="row num" title={plan.why}><Moon size={16} /><strong>{plan.bed}</strong><Sunrise size={17} style="margin-left:10px" /><strong>{plan.wake}</strong></p>
     </section>
-    <section class="panel c3 half" data-tour="food">
+    <section class="panel stats c3 half" data-tour="food">
       <h3 class="row"><Utensils size={18} /><span class="grow">Food</span>{@render go('food', 'Food')}</h3>
       <div class="dial" role="img" aria-label="{kcal} of {p.kcalGoal || 'no set'} kcal">
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" /><circle class="fill" cx="50" cy="50" r="42" pathLength="1" stroke-dasharray="{p.kcalGoal ? Math.max(0.001, Math.min(1, kcal / p.kcalGoal)) : 0.001} 2" /></svg>
@@ -68,9 +71,9 @@
       </div>
     </section>
 
-    <section class="panel c3 half">
+    <section class="panel stats c3 half">
       <h3 class="row"><ICON.focus size={18} /><span class="grow">Focus</span><button class="btn main round" data-tour="focus" aria-label="Start a focus session" onclick={() => (nav.focus = true)}><Play size={18} fill="currentColor" /></button></h3>
-      <Chart mini title="Focus minutes this week" data={focused} color="var(--focus)" unit="min" why={(d) => whyPoint(db.days, p, 'focus', d)} />
+      <Chart mini title="Focus minutes this week" data={focused} unit="min" why={(d) => whyPoint(db.days, p, 'focus', d)} />
       <p><strong class="num">{L.span(focused.at(-1)!.value ?? 0)}</strong> <span class="soft small">today</span></p>
     </section>
     <section class="panel c5">
@@ -96,7 +99,7 @@
   .bento > section { display: flex; flex-direction: column; gap: 12px; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
   .bento > .c8 { gap: 0; } .tall { grid-row: span 2; } .mid { justify-content: center; }
   .ideas { margin-top: auto; padding-top: 8px; } .ideas button { font-size: 0.84rem; min-height: 38px; }
-  .dial { position: relative; width: min(100%, 132px); margin: auto; } .dial svg { display: block; rotate: -90deg; } .dial circle { fill: none; stroke: var(--food); stroke-width: 11; opacity: 0.2; } .dial .fill { opacity: 1; stroke-linecap: round; transition: stroke-dasharray 1s var(--ease); }
+  .dial { position: relative; width: min(100%, 132px); margin: auto; } .dial svg { display: block; rotate: -90deg; } .dial circle { fill: none; stroke: var(--accent); stroke-width: 11; opacity: 0.2; } .dial .fill { opacity: 1; stroke-linecap: round; transition: stroke-dasharray 1s var(--ease); }
   .dial p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.15; } .dial strong { font: 680 1.35rem/1 var(--display); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; } .days > * { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 6px 0; border-radius: 16px; } .days button:hover { background: var(--fill); }
   .days strong { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; } .now { background: var(--accent); color: var(--on-accent); } .pips { display: flex; gap: 3px; height: 5px; } .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--tasks); }

@@ -18,7 +18,7 @@
     const seen = new IntersectionObserver(([e]) => { shown = e.isIntersecting; wake(); });
     function draw(t: number) {
       if (document.hasFocus() || !last) frame = requestAnimationFrame(draw); // hangs still while another window is in use
-      if (t - last < 32) return; // 30 frames a second is plenty for weather, and kinder to the battery
+      if (t - last < 32 || document.querySelector('dialog[open], .roulette.open')) return; // 30 frames a second is plenty for weather, and it waits while something is open on top
       const step = Math.min(0.1, (t - last) / 1000);
       last = t;
       const [w, h] = [canvas.clientWidth, canvas.clientHeight];

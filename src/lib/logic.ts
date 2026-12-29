@@ -14,7 +14,7 @@ export type Vital = {
   deepMin?: number; remMin?: number; lightMin?: number; awakeMin?: number;
   hr?: number; hrMin?: number; hrMax?: number; hrRest?: number; glucose?: number;
 };
-export type Journal = { date: string; time: string; text: string; mood: number; prompt: string; audio?: string; seconds?: number };
+export type Journal = { date: string; time: string; text: string; mood: number; prompt: string; audio?: string; seconds?: number; video?: boolean };
 export type Goal = { title: string; target: number; unit: string; due: string; progress: number; created: string; doneOn?: string | null };
 export type Focus = { date: string; minutes: number; label: string };
 export type Claim = { reward: string; date: string };
@@ -23,7 +23,7 @@ export type Season = 'winter' | 'spring' | 'summer' | 'monsoon' | 'autumn';
 export type Profile = {
   name: string; height: number; birthYear: number; sex: 'm' | 'f' | ''; activity: number;
   aim: 'lose' | 'keep' | 'gain'; diet: 'veg' | 'egg' | 'any'; wake: string; sleepHours: number;
-  region: Region; theme: 'auto' | 'light' | 'dark'; tint: string; backdrop: 'photo' | 'blend' | 'colour'; waterGoal: number; kcalGoal: number;
+  region: Region; theme: 'auto' | 'light' | 'dark'; tint: string; backdrop: 'photo' | 'blend' | 'glass' | 'colour' | 'plain'; /** The person's own daily target in ml, or 0 to work it out. */ waterOwn: number; waterGoal: number; kcalGoal: number;
   remind: { habits: boolean; water: boolean; sleep: boolean }; toured: boolean;
 };
 export type Kinds = {
@@ -35,7 +35,7 @@ export type Data = { [K in keyof Kinds]: Row<Kinds[K]>[] };
 
 export const newProfile: Profile = {
   name: '', height: 0, birthYear: 0, sex: '', activity: 1.375, aim: 'keep', diet: 'any', wake: '06:30', sleepHours: 8,
-  region: 'auto', theme: 'auto', tint: 'photo', backdrop: 'photo', waterGoal: 2000, kcalGoal: 0,
+  region: 'auto', theme: 'auto', tint: 'photo', backdrop: 'photo', waterOwn: 0, waterGoal: 2000, kcalGoal: 0,
   remind: { habits: true, water: true, sleep: true }, toured: false,
 };
 
@@ -117,6 +117,12 @@ export function calorieGoal(p: Profile, kg: number, year: number): number {
 export function waterGoal(kg: number, s: Season): number {
   const base = kg ? Math.round((kg * 35) / 250) * 250 : 2000;
   return Math.min(4000, Math.max(1500, base) + (s === 'summer' ? 250 : 0));
+}
+
+/** Which of the four quarter-fan slices a slide points at, or -1 when it is too short or goes backwards. `facing` in degrees, 0 is right. */
+export function sector(dx: number, dy: number, facing: number): number {
+  const off = (((Math.atan2(dy, dx) * 180) / Math.PI - facing + 540) % 360) - 180;
+  return Math.hypot(dx, dy) < 28 || Math.abs(off) > 115 ? -1 : Math.min(3, Math.max(0, Math.floor((off + 90) / 45)));
 }
 
 // ---------- a day ----------

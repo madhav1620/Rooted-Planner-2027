@@ -1,6 +1,7 @@
 mod ai;
 mod config;
 mod mcp;
+mod music;
 mod store;
 mod sync;
 mod tools;
@@ -125,10 +126,11 @@ fn import(app: State<App>, text: String) -> Res<usize> {
     Ok(n)
 }
 
+/// One piece of a recording. A video is too big to hand over in one go on a phone.
 #[tauri::command]
-fn save_audio(app: State<App>, name: String, b64: String) -> Res<()> {
+fn save_audio(app: State<App>, name: String, b64: String, first: bool, last: bool) -> Res<()> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
-    app.store.lock().unwrap().save_audio(&name, &bytes)
+    app.store.lock().unwrap().save_piece(&name, &bytes, first, last)
 }
 
 #[tauri::command]
@@ -347,8 +349,9 @@ fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
 pub fn run() {
     #[cfg(desktop)]
     if std::env::args().any(|a| a == "--mcp") {
-        let roaming = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default();
-        return mcp::bridge(roaming.join("app.rooted.planner").join("local.json"));
+        // The same folder as app_config_dir, which needs a running app to ask.
+        let settings = if cfg!(target_os = "macos") { std::env::home_dir().map(|h| h.join("Library/Application Support")) } else { std::env::var_os("APPDATA").map(PathBuf::from) };
+        return mcp::bridge(settings.unwrap_or_default().join("app.rooted.planner").join("local.json"));
     }
 
     let builder = tauri::Builder::default();
@@ -363,6 +366,14 @@ pub fn run() {
         tauri::plugin::Builder::<tauri::Wry>::new("health")
             .setup(|app, api| {
                 app.manage(Health(api.register_android_plugin("app.rooted.planner", "HealthPlugin")?));
+                Ok(())
+            })
+            .build(),
+    )
+    .plugin(
+        tauri::plugin::Builder::<tauri::Wry>::new("music")
+            .setup(|app, api| {
+                app.manage(music::Player(api.register_android_plugin("app.rooted.planner", "MusicPlugin")?));
                 Ok(())
             })
             .build(),
@@ -398,8 +409,13 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             load, put, import, save_audio, load_audio, status, set_autostart, set_keep_running, set_sync, set_mcp,
-            set_ai, list_models, chat, pair, unpair, sync_now, lookup, backup_to_documents, read_watch, set_bars
+            set_ai, list_models, chat, pair, unpair, sync_now, lookup, backup_to_documents, read_watch, set_bars, music::music, music::music_do
         ])
-        .run(tauri::generate_context!())
-        .expect("Rooted could not start");
+        .build(tauri::generate_context!())
+        .expect("Rooted could not start")
+        .run(|_app, _event| {
+            // Clicking the Dock icon brings back a closed window.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event { show(_app) }
+        });
 }

@@ -65,13 +65,13 @@
   <header><h1>Food</h1><DayStepper bind:date /></header>
 
   <div class="two even">
-    <section class="panel stack">
+    <section class="panel stats stack">
       <div class="row wrap"><p class="grow"><span class="big">{total.toLocaleString('en-GB')}</span> <span class="soft">{p.kcalGoal ? `of ${p.kcalGoal.toLocaleString('en-GB')} kcal` : 'kcal'}</span></p>{#if protein}<span class="soft small num">{protein} g protein</span>{/if}</div>
-      {#if p.kcalGoal}<span class="bar" style:--c="var(--food)"><i style:width="{Math.min(100, (total / p.kcalGoal) * 100)}%"></i></span><p class="soft small">{left >= 0 ? `${left.toLocaleString('en-GB')} left` : `${(-left).toLocaleString('en-GB')} over. One day changes little`}</p>
+      {#if p.kcalGoal}<span class="bar" style:--c="var(--accent)"><i style:width="{Math.min(100, (total / p.kcalGoal) * 100)}%"></i></span><p class="soft small">{left >= 0 ? `${left.toLocaleString('en-GB')} left` : `${(-left).toLocaleString('en-GB')} over. One day changes little`}</p>
       {:else}<button class="btn" style:justify-self="start" onclick={() => nav.go('body')}><Plus size={18} />Set a target in Body</button>{/if}
       <Donut title="By meal" {slices} unit="kcal" />
     </section>
-    <section class="panel"><Chart title="Last 14 days" data={fortnight} unit="kcal" target={p.kcalGoal} color="var(--food)" height={270} why={(d) => whyPoint(db.days, p, 'food', d)} /></section>
+    <section class="panel stats"><Chart title="Last 14 days" data={fortnight} unit="kcal" target={p.kcalGoal} height={270} why={(d) => whyPoint(db.days, p, 'food', d)} /></section>
   </div>
 
   <div class="two">

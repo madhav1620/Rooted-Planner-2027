@@ -37,13 +37,13 @@ pub fn list() -> Value {
         tool("get_settings", "The person's settings and body details.", json!({}), json!([])),
         tool("change_settings", "Change settings. Send only the ones to change.", json!({
             "theme": one_of("auto follows the sun", &["auto", "light", "dark"]),
-            "backdrop": one_of("photo is the week's scenery, blend is a softened photo, colour is plain", &["photo", "blend", "colour"]),
-            "tint": text("Colour of the glass: photo to match the scenery, or a hex colour. Ocean #2f7fd1, Lagoon #1f9e93, Leaf #3d9a50, Amber #c98a12, Coral #dd6a3f, Rose #d4527f, Violet #7d5fd3, Graphite #77828a"),
+            "backdrop": one_of("photo is the week's scenery, blend is a softened photo, glass is clear liquid glass over the photo, colour is one colour, plain is minimal without glass", &["photo", "blend", "glass", "colour", "plain"]),
+            "tint": text("Colour of the glass: photo to match the scenery (or no colour at all in liquid glass), or a hex colour. Ocean #2f7fd1, Lagoon #1f9e93, Leaf #3d9a50, Amber #c98a12, Coral #dd6a3f, Rose #d4527f, Violet #7d5fd3, Graphite #77828a"),
             "region": one_of("Whose seasons to show", &["auto", "india", "north", "south"]),
             "sounds": yes("Sound effects, on the device they are using"),
             "remind_habits": yes("Habit reminders"), "remind_water": yes("Water reminders"), "remind_sleep": yes("Journal and bedtime reminders"),
             "name": text("What to call them"), "diet": one_of("veg is vegetarian, egg adds eggs, any is everything", &["veg", "egg", "any"]),
-            "wake": clock("Usual wake-up time"), "sleep_hours": num("5 to 12"),
+            "wake": clock("Usual wake-up time"), "sleep_hours": num("5 to 12"), "water_goal_ml": num("Daily water target, 500 to 6000, or 0 to work it out from their weight"),
             "height_cm": num("90 to 250"), "birth_year": num("Four digits"), "aim": one_of("For weight", &["lose", "keep", "gain"]),
             "activity": one_of("How active they are", &ACTIVITY.map(|a| a.0)),
         }), json!([])),
@@ -207,12 +207,18 @@ pub fn run(app: &App, name: &str, args: &Value) -> Out {
 fn settings(app: &App, a: &Args) -> Out {
     let has = |k: &str| a.0.get(k).is_some_and(|v| !v.is_null());
     let mut new = Map::new();
-    for (k, names) in [("theme", &["auto", "light", "dark"][..]), ("backdrop", &["photo", "blend", "colour"]), ("region", &["auto", "india", "north", "south"]), ("diet", &["veg", "egg", "any"]), ("aim", &["lose", "keep", "gain"])] {
+    for (k, names) in [("theme", &["auto", "light", "dark"][..]), ("backdrop", &["photo", "blend", "glass", "colour", "plain"]), ("region", &["auto", "india", "north", "south"]), ("diet", &["veg", "egg", "any"]), ("aim", &["lose", "keep", "gain"])] {
         if has(k) { new.insert(k.into(), a.one_of(k, names)?); }
     }
     let year = chrono::Datelike::year(&chrono::Local::now()) as f64;
     for (k, save, min, max) in [("sleep_hours", "sleepHours", 5.0, 12.0), ("height_cm", "height", 90.0, 250.0), ("birth_year", "birthYear", 1920.0, year - 5.0)] {
         if has(k) { new.insert(save.into(), a.between(k, min, max)?); }
+    }
+    if has("water_goal_ml") {
+        let ml = a.between("water_goal_ml", 0.0, 6000.0)?;
+        if ml != 0.0 && ml.as_f64().is_some_and(|n| n < 500.0) { return Err("water_goal_ml must be 0, or 500 to 6000".into()) }
+        if ml != 0.0 { new.insert("waterGoal".into(), ml.clone()); } // the app fills this in itself for 0
+        new.insert("waterOwn".into(), ml);
     }
     if has("tint") {
         let t = a.text("tint")?;
@@ -378,10 +384,11 @@ mod tests {
         let me = Rec { id: "profile".into(), kind: "profile".into(), updated: 0, deleted: false, data: json!({"name": "Sam", "theme": "auto", "remind": {"habits": true, "water": true, "sleep": true}}), seq: 0 };
         app.store.lock().unwrap().put(vec![me]).unwrap();
         assert!(go("delete_item", json!({"id": "profile"})).is_err());
-        let out = go("change_settings", json!({"theme": "dark", "remind_water": false, "activity": "active", "sounds": false})).unwrap();
+        let out = go("change_settings", json!({"theme": "dark", "remind_water": false, "activity": "active", "sounds": false, "water_goal_ml": 3000})).unwrap();
         assert_eq!(out["screen"], json!({"sounds": false}));
         let now = go("get_settings", json!({})).unwrap();
         assert_eq!((&now["name"], &now["theme"], &now["activity"]), (&json!("Sam"), &json!("dark"), &json!(1.55)));
+        assert_eq!((&now["waterOwn"], &now["waterGoal"]), (&json!(3000.0), &json!(3000.0)));
         assert_eq!(now["remind"], json!({"habits": true, "water": false, "sleep": true}));
         assert_eq!(go("start_focus", json!({"minutes": 25})).unwrap()["screen"]["focus"]["minutes"], 25.0);
     }
@@ -405,6 +412,7 @@ mod tests {
             ("change_settings", json!({})),
             ("change_settings", json!({"tint": "red;}"})),
             ("change_settings", json!({"wake": ""})),
+            ("change_settings", json!({"water_goal_ml": 20})),
             ("change_settings", json!({"theme": "dark"})), // nobody has set Rooted up yet
             ("open_page", json!({"page": "secrets"})),
             ("start_focus", json!({"minutes": 25, "task_id": "nope"})),

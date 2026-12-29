@@ -1,11 +1,12 @@
 // Liquid glass. Light entering a thick pane bends where the edge curves, so what is behind it shifts inward near the rim.
 // The shift is worked out with Snell's law and handed to the browser as a displacement map.
-// Only Chromium can bend a backdrop, which covers WebView2 and Android. Anything else keeps the plain blur from app.css.
+// Only Chromium can bend a backdrop, which covers WebView2 and Android. Anything else, a Mac included, keeps the plain blur from app.css.
+
+import { isPane } from './panes';
 
 type Look = { rim: number; depth: number; blur: number; fringe: boolean };
 const NAV: Look = { rim: 22, depth: 46, blur: 2.5, fringe: true };
 const SHEET: Look = { rim: 26, depth: 40, blur: 20, fringe: false };
-const CARD: Look = { rim: 26, depth: 34, blur: 14, fringe: false };
 
 /** How far a ray lands from where it was heading, from the rim (0) to the flat middle (1). */
 export function bend(steps: number, { rim, depth }: Pick<Look, 'rim' | 'depth'>): number[] {
@@ -61,11 +62,11 @@ export function frost(photo: HTMLImageElement) {
   document.documentElement.style.setProperty('--frost', `url(${c.toDataURL()})`);
 }
 
-/** Turns every `.panel` and `.lens` into bending glass. A phone redraws all of that for every frame of a scroll, so it gets the still glass in app.css. */
+/** Bending glass for what floats: the dock, the assistant and sheets. Cards are drawn by panes.ts. A phone gets the still glass in app.css. */
 export function startGlass(phone: boolean) {
   if (phone) { document.documentElement.dataset.phone = ''; return; }
   addEventListener('pointermove', (e) => {
-    const el = (e.target as Element).closest?.<HTMLElement>('.panel, .lens, .btn');
+    const el = (e.target as Element).closest?.<HTMLElement>('.lens, .btn');
     if (!el) return;
     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     el.style.setProperty('--mx', `${x}px`);
@@ -73,7 +74,8 @@ export function startGlass(phone: boolean) {
     el.style.setProperty('--la', `${Math.atan2(y - r.height / 2, x - r.width / 2) + Math.PI / 2}rad`);
   }, { passive: true });
 
-  if (!CSS.supports('backdrop-filter', 'url(#a)') || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
+  // Safari's engine, on a Mac, says yes to url() and then draws nothing.
+  if (!('chrome' in window) || !CSS.supports('backdrop-filter', 'url(#a)') || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('aria-hidden', 'true');
   defs.style.cssText = 'position:absolute;width:0;height:0';
@@ -84,7 +86,7 @@ export function startGlass(phone: boolean) {
     for (const { target } of all) {
       const el = target as HTMLElement, [w, h] = [el.offsetWidth, el.offsetHeight];
       if (!w || !h) continue;
-      const look = !el.classList.contains('lens') ? CARD : el.matches('dialog, [popover], [role=dialog]') ? SHEET : NAV;
+      const look = el.matches('dialog, [popover], [role=dialog]') ? SHEET : NAV;
       const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
       const id = `glass-${++n}`; // a new name each time, or the browser keeps the old picture
       defs.insertAdjacentHTML('beforeend', filter(id, w, h, r, look));
@@ -95,7 +97,7 @@ export function startGlass(phone: boolean) {
   });
   const scan = () => {
     for (const [el, id] of known) if (!el.isConnected) { sizes.unobserve(el); defs.querySelector(`#${id}`)?.remove(); known.delete(el); }
-    for (const el of document.querySelectorAll('.lens, .panel')) if (!known.has(el)) { known.set(el, 'new'); sizes.observe(el); }
+    for (const el of document.querySelectorAll('.lens')) if (!known.has(el) && !isPane(el)) { known.set(el, 'new'); sizes.observe(el); }
   };
   new MutationObserver(scan).observe(document.getElementById('app')!, { childList: true, subtree: true });
   scan();

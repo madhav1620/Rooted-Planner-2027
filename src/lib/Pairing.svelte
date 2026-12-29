@@ -52,7 +52,7 @@
   {#if qr}
     <div class="qr"><div class="code">{@html qr}</div>
       <div class="stack">
-        <ol><li>Put your phone and laptop on the same Wi-Fi.</li><li>If Windows asks, allow Rooted on this network.</li><li>On the phone, open Rooted, then Settings, then Scan the code.</li></ol>
+        <ol><li>Put your phone and laptop on the same Wi-Fi.</li><li>If the laptop asks, allow Rooted on this network.</li><li>On the phone, open Rooted, then Settings, then Scan the code.</li></ol>
         <p class="soft small">Treat this code like a password. Anyone who scans it on your Wi-Fi can read your planner.</p>
         <div class="row wrap"><button class="btn" onclick={() => navigator.clipboard.writeText(db.status.pairing).then(() => db.say('Code copied'))}>Copy code</button><button class="btn" disabled={busy} onclick={() => host(true, true)}>New code</button></div>
       </div>

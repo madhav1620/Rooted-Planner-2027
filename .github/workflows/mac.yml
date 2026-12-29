@@ -1,0 +1,32 @@
+# Apple only lets a Mac build Mac apps. Start this by hand: gh workflow run mac.yml
+name: Mac
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - run: npm run tauri build -- --target universal-apple-darwin
+      - run: mkdir out && cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/Rooted_Mac setup.dmg"
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: out, if-no-files-found: error }
+      - run: node .github/mac-check.mjs "out/Rooted_Mac setup.dmg" pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures }

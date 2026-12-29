@@ -1,6 +1,8 @@
 @import '@fontsource-variable/wix-madefor-text';
 @import '@fontsource-variable/wix-madefor-display';
 
+/* Typed, so panes.ts reads it as a finished colour. */
+@property --glass { syntax: '<color>'; inherits: true; initial-value: #fff0; }
 :root {
   --font: 'Wix Madefor Text Variable', 'Nirmala UI', system-ui, sans-serif;
   --display: 'Wix Madefor Display Variable', 'Nirmala UI', system-ui, sans-serif;
@@ -9,7 +11,7 @@
   --accent: oklch(from var(--tint) 0.46 clamp(0.015, c, 0.15) h); --on-accent: #fff;
   --ink: oklch(from var(--tint) 0.21 min(c, 0.03) h); --soft: oklch(from var(--tint) 0.37 min(c, 0.03) h);
   --bg: oklch(from var(--tint) 0.92 min(c * 0.35, 0.032) h);
-  --glass: oklch(from var(--tint) 0.965 min(c * 0.28, 0.032) h / 0.72); --clear: oklch(from var(--tint) 0.96 min(c * 0.4, 0.06) h / 0.56);
+  --glass: oklch(from var(--tint) 0.965 min(c * 0.28, 0.032) h / 0.5); --clear: oklch(from var(--tint) 0.96 min(c * 0.4, 0.06) h / 0.56);
   --thick: oklch(from var(--tint) 0.97 min(c * 0.2, 0.02) h / 0.86); --pop: oklch(from var(--tint) 0.985 min(c * 0.1, 0.01) h);
   --line: oklch(from var(--tint) 0.3 min(c, 0.04) h / 0.15); --fill: oklch(from var(--tint) 0.3 min(c, 0.05) h / 0.075); --chip: #ffffff80;
   --shine: #ffffffe6; --edge: #ffffff8c; --shade: 0 10px 34px oklch(from var(--tint) 0.25 0.04 h / 0.2);
@@ -20,23 +22,49 @@
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   --spring: linear(0, 0.036 2.3%, 0.148 5.2%, 0.553 13.4%, 0.75 18.1%, 0.907 23.2%, 1.018 28.8%, 1.056 32.1%, 1.079 35.8%, 1.088 39.9%, 1.082 45.2%, 1.02 62.1%, 1.002 71.3%, 0.995 81.8%, 1);
   --frost: linear-gradient(var(--bg) 0 0); --dim: #0000;
+  /* Glass has a cool light in it: blue where the light comes in, green where it leaves, and a gloss along the top. */
+  --sheen: linear-gradient(#ffffff73, #fff0 64px), radial-gradient(130% 100% at 0 0, #58b4ff3d, #58b4ff00 60%), radial-gradient(120% 110% at 100% 100%, #35d6ac3d, #35d6ac00 58%);
+  --under: 0 7px 0 -4px #ffffff59, 0 7px 14px -6px #0b4a5e47; /* a second pane, peeking out below */
+  --raised: linear-gradient(#ffffffd9, #ffffff6b); --raise: inset 0 1px 1px #fff, inset 0 -7px 10px -7px #fff, inset 0 0 0 1px #ffffff80, 0 4px 14px #0b2a3a38;
+  --pearl: linear-gradient(135deg, #2f8fe6, #1b93b5 40%, #4f74e6 72%, #8a68dd); --on-pearl: #fff;
   color-scheme: light;
 }
 [data-theme='dark'] {
   --accent: oklch(from var(--tint) 0.82 clamp(0.015, c, 0.12) h); --on-accent: oklch(from var(--tint) 0.2 min(c, 0.04) h);
   --ink: #f3f7f8; --soft: oklch(from var(--tint) 0.85 min(c, 0.02) h);
   --bg: oklch(from var(--tint) 0.2 min(c * 0.4, 0.035) h);
-  --glass: oklch(from var(--tint) 0.25 min(c * 0.4, 0.045) h / 0.62); --clear: oklch(from var(--tint) 0.3 min(c * 0.5, 0.06) h / 0.4);
+  --glass: oklch(from var(--tint) 0.25 min(c * 0.4, 0.045) h / 0.46); --clear: oklch(from var(--tint) 0.3 min(c * 0.5, 0.06) h / 0.4);
   --thick: oklch(from var(--tint) 0.24 min(c * 0.35, 0.035) h / 0.86); --pop: oklch(from var(--tint) 0.27 min(c * 0.3, 0.03) h);
   --line: #ffffff26; --fill: #ffffff17; --chip: #ffffff1f;
   --shine: #ffffff8c; --edge: #ffffff33; --shade: 0 12px 38px #0006;
   --tasks: #338ced; --habits: #e76624; --water: #00a888; --food: #d28e05; --journal: #e24d8b; --workout: #0aac23; --sleep: #9887ef; --focus: #eb6263;
   --good: #6fe08c; --bad: #ff9c97;
   --dim: #06101e73;
+  --sheen: linear-gradient(#ffffff1f, #fff0 64px), radial-gradient(130% 100% at 0 0, #3f9dff33, #3f9dff00 60%), radial-gradient(120% 110% at 100% 100%, #2ccfa02e, #2ccfa000 58%);
+  --under: 0 7px 0 -4px #ffffff1f, 0 7px 14px -6px #0008;
+  --raised: linear-gradient(#ffffff42, #ffffff17); --raise: inset 0 1px 1px #ffffffa6, inset 0 -7px 10px -7px #ffffff59, inset 0 0 0 1px #ffffff2e, 0 4px 14px #0006;
   color-scheme: dark;
 }
 [data-backdrop='colour'] { --on: var(--ink); --on-shade: none; }
 [data-backdrop='colour'][data-phone] .page { --frost: none; --dim: #0000; }
+/* Liquid glass: nothing in it but light. A chosen colour goes in as a thin stain. */
+[data-backdrop='glass'] { --glass: #ffffff14; --clear: #ffffff80; --thick: oklch(from var(--tint) 0.97 min(c * 0.2, 0.02) h / 0.8); --sheen: linear-gradient(#0000 0 0); --under: 0 0 #0000; --shade: 0 10px 30px #04121a38; --chip: #ffffff66; }
+[data-backdrop='glass'][data-theme='dark'] { --glass: #0a141e14; --clear: #0a141e59; --thick: oklch(from var(--tint) 0.24 min(c * 0.35, 0.035) h / 0.78); --soft: oklch(from var(--tint) 0.91 min(c, 0.015) h); --chip: #ffffff24; }
+[data-backdrop='glass'][data-tinted] { --glass: oklch(from var(--tint) 0.86 min(c, 0.12) h / 0.42); --clear: oklch(from var(--tint) 0.88 min(c, 0.1) h / 0.6); }
+[data-backdrop='glass'][data-tinted][data-theme='dark'] { --glass: oklch(from var(--tint) 0.4 min(c, 0.12) h / 0.42); --clear: oklch(from var(--tint) 0.32 min(c, 0.09) h / 0.5); }
+/* The minimal themes: one colour, thin lines, nothing shining. */
+[data-plain] {
+  --bg: oklch(from var(--tint) 0.965 min(c * 0.2, 0.014) h); --glass: oklch(from var(--tint) 0.99 min(c * 0.08, 0.005) h); --clear: var(--glass); --thick: var(--glass); --pop: var(--glass); --chip: var(--fill);
+  --sheen: linear-gradient(#0000 0 0); --under: 0 0 #0000; --shade: 0 0 0 1px var(--line); --shine: #0000; --edge: #0000; --pearl: linear-gradient(var(--accent) 0 0); --on-pearl: var(--on-accent);
+  --raised: linear-gradient(var(--fill) 0 0); --raise: 0 0 #0000;
+}
+[data-plain][data-theme='dark'] { --bg: oklch(from var(--tint) 0.13 min(c * 0.2, 0.02) h); --glass: oklch(from var(--tint) 0.18 min(c * 0.2, 0.022) h); }
+[data-plain] :is(.panel, .lens) { backdrop-filter: none !important; }
+[data-plain] :is(.panel, .lens)::after { display: none; }
+
+/* Everything that measures you wears the theme: its own colour first, then steps away from it that stay apart in every theme, for colour-blind eyes too. */
+.stats { --tasks: oklch(from var(--tint) 0.42 min(c, 0.15) calc(h + 0)); --habits: oklch(from var(--tint) 0.59 min(c, 0.15) calc(h + 35)); --water: oklch(from var(--tint) 0.58 min(c, 0.15) calc(h - 120)); --food: oklch(from var(--tint) 0.55 min(c, 0.15) calc(h - 45)); --journal: oklch(from var(--tint) 0.26 min(c, 0.15) calc(h - 95)); --workout: oklch(from var(--tint) 0.48 min(c, 0.15) calc(h + 125)); --sleep: oklch(from var(--tint) 0.46 min(c, 0.15) calc(h - 65)); --focus: oklch(from var(--tint) 0.36 min(c, 0.15) calc(h + 35)); --weight: var(--accent); --hr: var(--journal); --glucose: var(--habits); }
+[data-theme='dark'] .stats { --tasks: oklch(from var(--tint) 0.74 min(c, 0.15) calc(h + 0)); --habits: oklch(from var(--tint) 0.95 min(c, 0.15) calc(h + 25)); --water: oklch(from var(--tint) 0.67 min(c, 0.15) calc(h - 85)); --food: oklch(from var(--tint) 0.88 min(c, 0.15) calc(h - 50)); --journal: oklch(from var(--tint) 0.77 min(c, 0.15) calc(h + 60)); --workout: oklch(from var(--tint) 0.84 min(c, 0.15) calc(h - 10)); --sleep: oklch(from var(--tint) 0.72 min(c, 0.15) calc(h + 110)); --focus: oklch(from var(--tint) 0.82 min(c, 0.15) calc(h - 125)); }
 
 * { box-sizing: border-box; margin: 0; }
 html { font: 16px/1.45 var(--font); color: var(--ink); background: var(--bg); -webkit-tap-highlight-color: transparent; scrollbar-color: var(--line) transparent; }
@@ -65,11 +93,16 @@ svg.lucide { flex: none; stroke-width: 2; }
 /* ---------- glass ---------- */
 /* .panel holds content, .lens is the clearer pane for things that float above it. lib/glass.ts swaps the blur for one that also bends. */
 .panel, .lens { position: relative; box-shadow: var(--shade), inset 0 0 22px #ffffff14; }
-.panel { background: var(--glass); backdrop-filter: blur(22px) saturate(1.7); border-radius: 30px; padding: 20px; min-width: 0; }
+.panel { box-shadow: var(--under), var(--shade), inset 0 0 22px #ffffff14; background: var(--sheen), linear-gradient(var(--glass) 0 0); backdrop-filter: blur(22px) saturate(1.7); border-radius: 30px; padding: 20px; min-width: 0; }
 .lens { background: var(--clear); backdrop-filter: blur(12px) saturate(1.7); }
 /* On a phone the cards are painted once, over a blurred copy of the photo, instead of blurring what is behind them for every frame. */
-[data-phone] :is(.panel, .page .lens, .tabs, .orb, .page > header .btn:not(.main)) { backdrop-filter: none; background: linear-gradient(var(--glass) 0 0), linear-gradient(var(--dim) 0 0), var(--frost) center / cover; }
+[data-phone] .panel { backdrop-filter: none; background: var(--sheen), linear-gradient(var(--glass) 0 0), linear-gradient(var(--dim) 0 0), var(--frost) center / cover; }
+[data-phone] :is(.page .lens, .tabs, .puck, .orb, .mini, .page > header .btn:not(.main)) { backdrop-filter: none; background: linear-gradient(var(--glass) 0 0), linear-gradient(var(--dim) 0 0), var(--frost) center / cover; }
 [data-phone] .lens:is(dialog, [popover]) { backdrop-filter: none; background: linear-gradient(var(--thick) 0 0), linear-gradient(var(--dim) 0 0), var(--frost) center / cover !important; }
+/* Cards that panes.ts draws need nothing from here but their gloss. */
+[data-gl] main :is(.page .panel, .page .lens:not(dialog, [popover]), .page > header .btn:not(.main)) { backdrop-filter: none; background: var(--sheen); }
+[data-gl] main .page .lens:not(dialog, [popover]) { background: none; }
+[data-gl] main .page :is(.panel, .lens:not(dialog, [popover]))::before, .panel::after { display: none; }
 /* The bright rim. Light comes from the top left, and turns towards the pointer when it is near. */
 .panel::before, .lens::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none; background: linear-gradient(var(--la, 155deg), var(--shine), transparent 32%, transparent 62%, var(--edge)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); transition: --la 0.5s; }
 .panel::after, .lens::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0), #ffffff38, transparent 70%); transition: opacity 0.4s; }
@@ -104,6 +137,8 @@ input[type='checkbox'].switch:checked { background: var(--accent); } .switch:che
 .page > header :is(h1, .on) { color: var(--on); text-shadow: var(--on-shade); }
 .page > header .btn:not(.main) { background: var(--glass); backdrop-filter: blur(14px) saturate(1.6); }
 .narrow { max-width: 780px !important; }
+/* Buttons that do the same kind of thing share one piece of glass. */
+.group { display: flex; padding: 4px; border-radius: 26px; } .group button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 15px; border-radius: 22px; font-weight: 620; transition: scale 0.5s var(--spring), background-color 0.2s; } .group button:hover { background: var(--fill); } .group button:active { scale: 0.93; }
 .two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 18px; }
 .list > li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--line); }
@@ -117,17 +152,11 @@ input[type='checkbox'].switch:checked { background: var(--accent); } .switch:che
 /* A round symbol in the colour of what it stands for. */
 .dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; color: var(--c, var(--accent)); background: color-mix(in oklab, var(--c, var(--accent)) 17%, transparent); }
 
-/* Cards settle in one after another. Only a card fades, never its wrapper: a faded parent would leave the glass nothing to look through. */
-:is(.panel, .page > header) { animation: settle 0.7s var(--ease) backwards; }
-.panel:nth-child(2) { animation-delay: 0.05s; } .panel:nth-child(3) { animation-delay: 0.1s; } .panel:nth-child(4) { animation-delay: 0.15s; } .panel:nth-child(5) { animation-delay: 0.2s; } .panel:nth-child(n + 6) { animation-delay: 0.25s; }
-@keyframes settle { from { opacity: 0; translate: 0 26px; scale: 0.96; } }
+@keyframes enter { from { opacity: 0; translate: 0 22px; } }
 /* Wide soft shadows are the slowest thing for a phone to draw when a card first appears. */
 [data-phone] { --shade: 0 5px 16px #04121a2e; }
-[data-phone] :is(.panel, .lens) { box-shadow: var(--shade); }
-/* A phone moves the page as one piece: a dozen cards moving apart cost it most of a second. */
-[data-phone] :is(.panel, .page > header) { animation: none; }
-[data-phone] .page { animation: enter 0.42s var(--ease) backwards; }
-@keyframes enter { from { opacity: 0; translate: 0 22px; } }
+[data-phone] .lens { box-shadow: var(--shade); } [data-phone] .panel { box-shadow: var(--under), var(--shade); }
+[data-phone][data-player] .page:not(.home) { padding-bottom: calc(176px + var(--safe-b)); }
 /* Cards below the screen are not drawn until they are close. The margin leaves room for the bubble that explains a point. */
 [data-phone] :is(.page > .panel, .charts > .panel, .two .panel) { content-visibility: auto; contain-intrinsic-size: auto 300px; overflow-clip-margin: 120px; }
 /* Graphs arrive as one picture. Drawing each line in repaints it for every frame. */
@@ -149,11 +178,24 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: var(--safe
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass: var(--pop); --clear: var(--pop); --thick: var(--pop); }
+  :root { --glass: var(--pop); --clear: var(--pop); --thick: var(--pop); --sheen: linear-gradient(#0000 0 0); --raised: linear-gradient(var(--fill) 0 0); }
 }
+
+/* An empty check box is a small bowl. Ticking it pours the colour in until it rises out as a ball. */
+.bowl { position: relative; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(var(--pour) 0 0) 0 100% / 100% 0 no-repeat, radial-gradient(circle at 50% 88%, #ffffffb3, #fff0 58%), var(--hollow); box-shadow: inset 0 3px 5px -0.5px var(--deep), inset 0 0 0 1px var(--lip), inset 0 -1.5px 1.5px #ffffffb3, 0 1px 1px #ffffff80; transition: background-size 0.2s, scale 0.5s var(--spring); --pour: #3f86dd; --hollow: #0b2a3a26; --deep: #0b1f2e8c; --lip: #0b1f2e38; }
+[data-theme='dark'] .bowl { --hollow: #0000004d; --deep: #000000bf; --lip: #ffffff47; background-image: linear-gradient(var(--pour) 0 0), radial-gradient(circle at 50% 88%, #ffffff38, #fff0 58%); box-shadow: inset 0 3px 5px -0.5px var(--deep), inset 0 0 0 1px var(--lip), inset 0 -1.5px 1.5px #ffffff73, 0 1px 1px #ffffff26; }
+.bowl::before { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: radial-gradient(circle at 33% 22%, #fffffff2 4%, #ffffff73 16%, #fff0 42%), radial-gradient(circle at 62% 96%, #ffffff66, #fff0 44%), var(--pearl); box-shadow: inset 0 -5px 8px -5px #0b1f5e80, 0 5px 11px -2px #1f5fb38c; scale: 0.3; opacity: 0; transition: scale 0.18s, opacity 0.12s; }
+.bowl > * { position: relative; }
+.full > .bowl { background-size: 100% 100%, auto; }
+.full > .bowl::before { scale: 1; opacity: 1; transition: scale 0.62s 0.17s linear(0, 0.3 9%, 0.86 20%, 1.2 31%, 1.25 37%, 1.14 47%, 0.96 60%, 0.94 67%, 1.01 82%, 1), opacity 0.05s 0.17s; }
+[data-plain] .bowl::before { background: var(--accent); box-shadow: none; } [data-plain] .bowl { --pour: var(--accent); }
 
 /* The bubble that explains a point. A hovered card rises above its neighbours so the bubble is never cut off. */
 .tip { position: absolute; z-index: 5; translate: -50% -100%; width: max-content; max-width: 236px; padding: 10px 14px; border-radius: 18px; background: var(--pop); box-shadow: inset 0 1px 0 var(--shine), 0 0 0 1px var(--line), 0 12px 30px #0003; font-size: 0.82rem; display: grid; gap: 5px; pointer-events: none; transition: left 0.22s var(--ease), top 0.22s var(--ease); animation: tip 0.35s var(--spring); }
 .tip strong { font-size: 0.98rem; line-height: 1.25; } .tip strong .soft { font-weight: 450; font-size: 0.82rem; }
 @keyframes tip { from { opacity: 0; scale: 0.8; } }
 .panel:is(:hover, :focus-within) { z-index: 3; }
+
+/* Music: deep blue glass, so white text and the cover stand out on any wallpaper. */
+.panel.song { --sheen: linear-gradient(#ffffff40, #fff0 58px), radial-gradient(110% 130% at 0 0, #58b8ff80, #58b8ff00 62%), radial-gradient(90% 130% at 100% 100%, #4b5be880, #4b5be800 60%); --glass: #1c50b0c7; --dim: #0000; color: #fff; padding: 16px 18px; }
+[data-plain] .panel.song { --sheen: linear-gradient(#0000 0 0); --glass: #1f3f7d; }
